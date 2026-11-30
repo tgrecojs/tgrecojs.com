@@ -35,6 +35,12 @@
   ],
   "redirects": [
     {
+      "source": "/((?!\\.well-known/mta-sts\\.txt).*)",
+      "has": [{ "type": "host", "value": "mta-sts\\.tgrecojs\\.com" }],
+      "destination": "https://tgrecojs.com/$1",
+      "statusCode": 301
+    },
+    {
       "source": "/posts/union-types-are-the-typescript-feature-i-should-have-learned-first",
       "destination": "/posts/prevent-impossible-states-pt-1-union-types",
       "statusCode": 301

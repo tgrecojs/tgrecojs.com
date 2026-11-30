@@ -184,3 +184,20 @@ test('a button in a figure is named by the text it shows', async () => {
     }
   }
 });
+
+test('the mail policy address serves the policy file and sends every other path to the site', () => {
+  // mta-sts.tgrecojs.com is on this project only so that mail servers can fetch the policy,
+  // and they do not follow a redirect for it. Any other path there would be a second copy
+  // of the site. See "Mail (MTA-STS)" in the README.
+  const [rule] = vercel.redirects;
+  const host = new RegExp(`^${rule.has?.find(({ type }) => type === 'host')?.value}$`);
+  assert.match('mta-sts.tgrecojs.com', host, 'the first redirect in vercel.json must be the one for the mta-sts host');
+  for (const other of ['tgrecojs.com', 'www.tgrecojs.com']) assert.doesNotMatch(other, host, `${other} must not be redirected by this rule`);
+
+  const source = new RegExp(`^${rule.source}$`);
+  assert.doesNotMatch('/.well-known/mta-sts.txt', source, 'the policy file must be served, not redirected');
+  for (const path of ['/', '/posts/telescope/', '/favicon.svg', '/.well-known/security.txt']) {
+    assert.equal(rule.destination.replace('$1', path.match(source)?.[1]), `${origin}${path}`);
+  }
+  assert.ok(files.includes('.well-known/mta-sts.txt'), 'the policy file must be in the build');
+});

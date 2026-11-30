@@ -215,7 +215,10 @@ affected.
 mail for @tgrecojs.com only over verified TLS, to the mail servers it lists (SimpleLogin's).
 It does nothing until DNS turns it on: a `_mta-sts` TXT record, and an `mta-sts` subdomain
 that serves this site, since senders fetch the policy from
-`https://mta-sts.tgrecojs.com/.well-known/mta-sts.txt`. Before changing mail provider,
+`https://mta-sts.tgrecojs.com/.well-known/mta-sts.txt`. The first redirect in `vercel.json`
+sends every other path on that subdomain to tgrecojs.com, so it is not a second copy of the
+site. The policy file is left out of it because senders do not follow a redirect for the
+policy. Before changing mail provider,
 update the `mx:` lines here and change the `id` in the `_mta-sts` record, or mail from
 servers that honour the policy will bounce.
 
