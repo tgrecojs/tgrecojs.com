@@ -1,0 +1,40 @@
+---
+// The layout for the site's own notices (src/pages/privacy.md, src/pages/accessibility.md):
+// a title, the date the notice last changed, and the text on the reading column. The
+// pages are Markdown so the wording is easy to keep current; each sets this file as its
+// `layout` and gives `title`, `description` and `updated` in its frontmatter.
+import Base from './Base.astro';
+import { formatDate } from '../lib/posts';
+
+interface Props {
+  frontmatter: {
+    title: string;
+    description: string;
+    /** The day the notice last changed, as YYYY-MM-DD. Also the page's date in the sitemap. */
+    updated: string;
+  };
+}
+
+const { title, description, updated } = Astro.props.frontmatter;
+const updatedDate = new Date(updated);
+---
+
+<Base title={title} description={description}>
+  <article class="notice">
+    <header class="head">
+      <h1>{title}</h1>
+      <p class="mono">Last updated <time datetime={updatedDate.toISOString()}>{formatDate(updatedDate)}</time></p>
+    </header>
+    <div class="prose">
+      <slot />
+    </div>
+  </article>
+</Base>
+
+<style>
+  .notice { max-width: var(--text); }
+  .head { margin-top: 3.5rem; padding-bottom: 1rem; border-bottom: 1.5px solid var(--ink); }
+  h1 { font-family: var(--f-display); font-weight: 600; font-optical-sizing: auto; font-size: var(--fs-6); line-height: 1.08; margin: 0 0 .5rem; letter-spacing: -.015em; }
+  .head p { margin: 0; }
+  .prose { margin-top: 2rem; }
+</style>

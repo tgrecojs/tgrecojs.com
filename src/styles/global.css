@@ -114,7 +114,7 @@ a.tag:hover { border-color: var(--ink); color: var(--ink); }
 /* Links are small to look at but 44px tall to tap; the row's height comes from them. */
 .footer { margin-top: 4.5rem; padding-top: .75rem; border-top: 1.5px solid var(--ink); font: 500 var(--fs-0)/1.5 var(--f-mono); color: var(--ink-3); letter-spacing: .04em; }
 .footer-row { display: flex; justify-content: space-between; align-items: center; gap: 0 1rem; flex-wrap: wrap; }
-.footer-nav { display: flex; flex-wrap: wrap; gap: 0 1.1rem; }
+.footer-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.1rem; }
 .footer a { color: var(--ink-2); display: inline-flex; align-items: center; min-height: 44px; }
 .footer a:hover { color: var(--ink); }
 

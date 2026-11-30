@@ -36,6 +36,34 @@ const {
 const pageUrl = new URL(Astro.url.pathname, Astro.site);
 const canonicalURL = canonical ?? pageUrl.href;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+
+// Structured data on every page: what the site is and who writes it, so search engines and
+// AI tools read those facts instead of guessing them. Posts add their own BlogPosting
+// (see Post.astro).
+const home = new URL('/', Astro.site).href;
+const siteJsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': `${home}#website`,
+      url: home,
+      name: SITE_NAME,
+      alternateName: site.name,
+      description: site.description,
+      inLanguage: 'en',
+      publisher: { '@id': `${home}#person` },
+    },
+    {
+      '@type': 'Person',
+      '@id': `${home}#person`,
+      name: site.author,
+      url: home,
+      // The profiles the footer marks rel="me".
+      sameAs: site.links.flatMap((link) => ('rel' in link && link.rel === 'me' ? [link.href] : [])),
+    },
+  ],
+};
 ---
 
 <!doctype html>
@@ -48,6 +76,7 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="alternate" type="application/rss+xml" title="Thomas Greco" href="/rss.xml" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -57,7 +86,7 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
       rel="stylesheet"
     />
 
-    <title>{path === '/' ? SITE_NAME : `${title} — ${SITE_NAME}`}</title>
+    <title>{path === '/' ? site.title : `${title} — ${SITE_NAME}`}</title>
     <meta name="description" content={description} />
     <meta name="generator" content={Astro.generator} />
 
@@ -77,6 +106,7 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
     <meta name="twitter:image" content={new URL(image, Astro.site).href} />
     <meta name="twitter:image:alt" content={imageAlt} />
     <meta name="twitter:creator" content={site.handle} />
+    <script type="application/ld+json" set:html={JSON.stringify(siteJsonLd)} />
     <slot name="head" />
     <Analytics />
     {import.meta.env.PROD && (
@@ -104,7 +134,10 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
       <footer class="footer">
         <Webring />
         <div class="footer-row">
-          <span>© {new Date().getFullYear()} {site.author}</span>
+          <nav class="footer-nav" aria-label="About this site">
+            <span>© {new Date().getFullYear()} {site.author}</span>
+            {site.notices.map((l) => <a href={l.href}>{l.label}</a>)}
+          </nav>
           <nav class="footer-nav" aria-label="Elsewhere">
             {site.links.map((l) => (
               <a href={l.href} rel={'rel' in l ? l.rel : undefined}>{l.label}</a>
@@ -114,15 +147,13 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
       </footer>
     </div>
 
-    {
-      import.meta.env.PROD && (
-        <script is:inline>
-          if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));
-          }
-        </script>
-      )
-    }
+    <script>
+      // Production builds only. Astro bundles this into a file: an inline script would need
+      // its hash in the Content-Security-Policy (see vercel.json).
+      if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+        addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));
+      }
+    </script>
     <SpeedInsights />
   </body>
 </html>

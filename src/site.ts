@@ -4,6 +4,9 @@
 export const site = {
   name: "tgrecojs.com",
   author: "Thomas Greco",
+  // The home page's <title>: the line under the site's name in search results. Search
+  // engines cut a title off at about 60 characters and treat one under 30 as thin.
+  title: "Thomas Greco — notes on software engineering and life",
   handle: "@tgrecojs",
   // One sentence used three ways: the default meta description, the home social card,
   // and the author line at the end of every post (where a leading author name is bolded).
@@ -18,6 +21,11 @@ export const site = {
     { label: "GitHub", href: "https://github.com/tgrecojs", rel: "me" },
     { label: "Twitter", href: "https://x.com/tgrecojs", rel: "me" },
     //   { label: 'Hindley Milner Systems', href: 'https://hindleymilner.com' },
+  ],
+  // The site's own notices, linked beside the copyright line on every page.
+  notices: [
+    { label: "Privacy", href: "/privacy" },
+    { label: "Accessibility", href: "/accessibility" },
   ],
   // The webring badge in the footer renders only once `url` is set. webri.ng
   // identifies this site by the `via` parameter, so the links only work after

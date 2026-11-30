@@ -12,6 +12,8 @@ posts flagged with `crosspost: hindleymilner` are mirrored to blog.hindleymilner
 | `npm run dev`                   | Dev server at localhost:4321 (drafts visible)         |
 | `npm run build`                 | Typecheck and build to `dist/` (drafts excluded)      |
 | `npm run preview`               | Serve `dist/` locally                                 |
+| `npm run preview:headers`       | Serve `dist/` with the headers from `vercel.json`     |
+| `npm test`                      | Build, then check the build in `dist/`                |
 | `npm run new-post -- --title X` | Scaffold a draft post                                 |
 
 ## Writing a post
@@ -124,9 +126,72 @@ posts share the site card at `/og/home.png`. `npm test` builds the site and chec
 each card and its meta tags. Emoji in titles are drawn with
 [Twemoji](https://github.com/jdecked/twemoji) graphics, licensed CC-BY 4.0.
 
+## Crawlers, sitemap and notices
+
+- `public/robots.txt` lets every crawler read the site except the ones that collect pages
+  to train AI models (GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot). AI
+  search agents, which fetch a page to answer a question, are not blocked. Delete that
+  group of lines to allow training as well.
+- `@astrojs/sitemap` writes `/sitemap-index.xml`, and the build copies it to `/sitemap.xml`,
+  where crawlers look when nothing tells them otherwise. Each page's `<lastmod>` is read
+  from the built page: a post's updated or published date, otherwise the newest date the
+  page shows (`lastModified` in `astro.config.mjs`).
+- `/.well-known/security.txt` says where to report a security problem. It must carry an
+  expiry date, so `src/pages/.well-known/security.txt.ts` sets one 360 days after the
+  build and every deploy renews it.
+- `src/pages/privacy.md` and `src/pages/accessibility.md` are the notices linked from the
+  footer (`notices` in `src/site.ts`). When a service that sees reader data is added or
+  removed (analytics, fonts, comments, likes, a sandbox CDN), update `privacy.md` and the
+  `updated` date in its frontmatter.
+
+## Security headers
+
+`vercel.json` sends the security headers: `X-Content-Type-Options`, `X-Frame-Options`,
+`Referrer-Policy`, `Permissions-Policy`, and a `Content-Security-Policy` (CSP), the list of
+places a page may load scripts, styles, fonts, images and frames from. There are two
+policies, and every path gets exactly one:
+
+| Paths                     | Policy                                                                                             |
+| ------------------------- | -------------------------------------------------------------------------------------------------- |
+| `/posts/*`, `/figures/*`  | Allows inline scripts, `blob:` and `data:` modules, and the hosts the sandboxes and giscus load from |
+| Everything else           | Scripts only from this site and Umami, plus one inline script allowed by its hash                  |
+
+Posts get the looser policy because they run code on purpose: a sandbox loads Monaco and
+TypeScript from typescriptlang.org, runs the reader's code from `blob:` modules, and
+previews React in a sandboxed frame built from inline scripts. A figure is one
+self-contained page with inline scripts. Posts may also show images from any `https:` host.
+
+What to do when something changes:
+
+- **You edit `src/components/ThemeScript.astro`.** It is the one inline script on the strict
+  pages, so its hash is in the policy. The build stops and prints the new hash; replace the
+  `'sha256-…'` value in `vercel.json` with it. `scripts/csp-check.mjs` does the check.
+- **A page needs a new outside host** (a sandbox CDN, an embed, a different analytics
+  script). Add the host to the matching directive in the right policy, or the browser
+  blocks it without any visible error.
+- **You want to see it before deploying.** `npm run build && npm run preview:headers` serves
+  the build with these headers at localhost:4331. Blocked requests show in the browser
+  console as Content Security Policy errors.
+
+`astro.config.mjs` keeps Astro from copying small scripts into the page as inline scripts
+(`assetsInlineLimit`), which is why the strict policy needs only one hash. On a Vercel
+preview deployment the Vercel Toolbar is blocked by these policies; production is not
+affected.
+
+### Mail (MTA-STS)
+
+`public/.well-known/mta-sts.txt` is the policy that tells other mail servers to deliver
+mail for @tgrecojs.com only over verified TLS, to the mail servers it lists (SimpleLogin's).
+It does nothing until DNS turns it on: a `_mta-sts` TXT record, and an `mta-sts` subdomain
+that serves this site, since senders fetch the policy from
+`https://mta-sts.tgrecojs.com/.well-known/mta-sts.txt`. Before changing mail provider,
+update the `mx:` lines here and change the `id` in the `_mta-sts` record, or mail from
+servers that honour the policy will bounce.
+
 ## Deploy
 
-Static site; no adapter needed. Connect the repo to Vercel with the Astro preset, or run
+Static site; no adapter needed. The security headers and the redirects are in `vercel.json`,
+so they have to be carried over by hand if the site moves to another host. Connect the repo to Vercel with the Astro preset, or run
 `vercel` from this directory. Vercel picks up `api/likes.ts` as a function on its own. The `site` in `astro.config.mjs` is `https://tgrecojs.com`;
 sitemap, RSS and canonical URLs build from it.
 

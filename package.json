@@ -8,6 +8,7 @@
     "start": "astro dev",
     "build": "astro check && astro build",
     "preview": "astro preview",
+    "preview:headers": "node scripts/preview-headers.mjs",
     "astro": "astro",
     "new-post": "node scripts/new-post.mjs",
     "test": "npm run build && node --test tests/*.test.mjs"

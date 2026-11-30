@@ -6,6 +6,12 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["astro", "dev", "--port", "4330", "--host", "127.0.0.1"],
       "port": 4330
+    },
+    {
+      "name": "tgrecojs-built",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["scripts/preview-headers.mjs"],
+      "port": 4331
     }
   ]
 }
