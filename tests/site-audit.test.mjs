@@ -2,13 +2,33 @@
 // declares about itself, and the security headers. Each test reads the build in dist/ or
 // vercel.json, the two things a deployment is made of.
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import test from 'node:test';
 import sharp from 'sharp';
 
 const dist = new URL('../dist/', import.meta.url);
 const built = (path) => readFile(new URL(path, dist), 'utf8');
 const origin = 'https://tgrecojs.com';
+
+/** Every file in the build, as a path inside dist/. */
+const files = await readdir(dist, { recursive: true });
+/** Every built page, as `{ path, html }`. A page is a folder's index.html, so a figure is not one. */
+const pages = await Promise.all(
+  files
+    .filter((file) => file === 'index.html' || file.endsWith('/index.html'))
+    .map(async (file) => ({ path: `/${file.replace(/\/?index\.html$/, '')}`, html: await built(file) })),
+);
+/** The text of an attribute or element as a reader sees it, to count its characters. */
+const text = (html) =>
+  html
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+const vercel = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
+const policies = vercel.headers.flatMap((rule) => rule.headers).filter((header) => header.key === 'Content-Security-Policy');
 
 test('robots.txt points crawlers at a sitemap that exists', async () => {
   const robots = await built('robots.txt');
@@ -98,4 +118,69 @@ test('vercel.json sends the security headers, and one content security policy pe
     assert.doesNotMatch(scripts(path), /'unsafe-inline'|'unsafe-eval'|blob:|data:/, path);
   }
   assert.doesNotMatch(scripts('/posts/telescope'), /'unsafe-eval'/);
+});
+
+test('every page a search engine may list has a title and description of the length it shows', () => {
+  // A search result shows about 30 to 60 characters of a title and 70 to 160 of a
+  // description. Shorter reads as thin; longer is cut off. A page marked noindex is not
+  // a search result, so it is left out.
+  const problems = [];
+  for (const { path, html } of pages) {
+    if (/<meta name="robots" content="[^"]*noindex/.test(html)) continue;
+    const title = [...text(html.match(/<title>([^<]*)<\/title>/)?.[1] ?? '')].length;
+    const description = [...text(html.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? '')].length;
+    if (title < 30 || title > 60) problems.push(`${path}: the title is ${title} characters (30 to 60)`);
+    if (description < 70 || description > 160) problems.push(`${path}: the description is ${description} characters (70 to 160)`);
+  }
+  assert.ok(pages.length > 10, 'must check the whole build');
+  assert.deepEqual(problems, [], 'see "Writing a post" in the README for where each one is set');
+});
+
+test('the generator tag credits Astro without its version', async () => {
+  const generator = (await built('index.html')).match(/<meta name="generator" content="([^"]*)"/)?.[1];
+  assert.equal(generator, 'Astro');
+});
+
+test('the fonts are served by the site itself', async () => {
+  for (const { path, html } of pages) {
+    assert.doesNotMatch(html, /fonts\.(googleapis|gstatic)\.com/, `${path} loads a font from Google`);
+  }
+  for (const { value } of policies) assert.doesNotMatch(value, /fonts\.(googleapis|gstatic)\.com/);
+
+  // The two preloaded faces must be files the stylesheet also asks for, or the browser
+  // downloads them twice: once for the preload and once under the name the CSS uses.
+  const home = await built('index.html');
+  const preloads = [...home.matchAll(/<link rel="preload" href="([^"]+\.woff2)" as="font" type="font\/woff2" crossorigin/g)].map((match) => match[1]);
+  assert.equal(preloads.length, 2, 'the body and heading faces are preloaded');
+  const css = (await Promise.all(files.filter((file) => file.endsWith('.css')).map(built))).join('\n');
+  for (const href of preloads) {
+    assert.ok(files.includes(href.slice(1)), `${href} is in the build`);
+    assert.ok(css.includes(href), `${href} is the file the stylesheet uses`);
+  }
+  assert.match(css, /font-family:"?IBM Plex Sans"?;[^}]*unicode-range/, 'each face is split by unicode-range');
+});
+
+test('posts keep their images in the repo', () => {
+  // The policy for posts allows images from this site only, so one linked from another
+  // site would be blocked without any visible error. See "Writing a post" in the README.
+  const posts = pages.filter(({ path }) => path.startsWith('/posts/'));
+  assert.ok(posts.length > 0, 'must check published posts');
+  for (const { path, html } of posts) {
+    const outside = [...html.matchAll(/<img[^>]+src="((?:https?:)?\/\/[^"]+)"/g)].map((match) => match[1]);
+    assert.deepEqual(outside, [], `${path} shows an image from another site: save it in src/assets and link it from there`);
+  }
+  const forPosts = policies.find(({ value }) => value.includes("'unsafe-inline' blob:")).value;
+  assert.doesNotMatch(forPosts.match(/img-src ([^;]*)/)[1], /https?:/);
+});
+
+test('a button in a figure is named by the text it shows', async () => {
+  // Someone using voice control says what they see on a button to press it, so a label
+  // that replaces the visible text has to contain that text.
+  for (const file of files.filter((name) => name.startsWith('figures/') && name.endsWith('.html'))) {
+    const buttons = [...(await built(file)).matchAll(/<button[^>]*aria-label="([^"]*)"[^>]*>([^<]*)<\/button>/g)];
+    for (const [, label, shown] of buttons) {
+      if (!/[\p{L}\p{N}]/u.test(shown)) continue; // a symbol such as + or −: the label stands in for it
+      assert.ok(label.toLowerCase().includes(shown.trim().toLowerCase()), `${file}: the button showing "${shown}" is labelled "${label}"`);
+    }
+  }
 });

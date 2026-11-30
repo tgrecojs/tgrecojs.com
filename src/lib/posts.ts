@@ -1,4 +1,5 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
+import { site } from '../site';
 
 export type Post = CollectionEntry<'posts'>;
 
@@ -7,6 +8,20 @@ export const byNewest = (a: Post, b: Post) => b.data.pubDate.valueOf() - a.data.
 /** Every post a reader can open, newest first. Drafts show in `astro dev`, never in the build. */
 export const getPosts = async (): Promise<Post[]> =>
   (await getCollection('posts', ({ data }) => import.meta.env.DEV || !data.draft)).sort(byNewest);
+
+/**
+ * A tag page's meta description, the line search results show under its title: the tag,
+ * then its post titles, as many as fit in the 160 characters a search engine displays.
+ * `posts` is the tag's posts, newest first.
+ */
+export const tagDescription = (tag: string, posts: Post[]) => {
+  const titles = posts.map((post) => post.data.title);
+  const sentence = (shown: number) =>
+    `Every post on ${site.name} tagged “${tag}”, newest first: ${titles.slice(0, shown).join(', ')}${shown < titles.length ? ', and more.' : '.'}`;
+  let shown = 1;
+  while (shown < titles.length && [...sentence(shown + 1)].length <= 160) shown++;
+  return sentence(shown);
+};
 
 export const formatDate = (d: Date) =>
   d.toLocaleDateString('en-GB', { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric' });

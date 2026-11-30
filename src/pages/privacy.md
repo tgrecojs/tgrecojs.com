@@ -2,7 +2,7 @@
 layout: ../layouts/Notice.astro
 title: Privacy
 description: What tgrecojs.com collects when you read it, which other services it loads, and how to reach me about it.
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 This is a personal site. It has no accounts, no advertising and no newsletter, and it sets
@@ -31,8 +31,6 @@ question about this page.
 
 ## Features that involve other services
 
-- **Fonts** come from [Google Fonts](https://developers.google.com/fonts/faq/privacy), so
-  your browser contacts Google's servers when a page loads.
 - **Likes.** Liking a post sends a request to this site. Your IP address is used once, to
   count one like per address; the counter, stored with [Upstash](https://upstash.com/trust/privacy.pdf),
   keeps a tally of distinct addresses, not the addresses themselves.

@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import { getCollection } from 'astro:content';
 import PostList from '../../components/PostList.astro';
+import { tagDescription } from '../../lib/posts';
 
 export async function getStaticPaths() {
   const posts = await getCollection('posts', ({ data }) => import.meta.env.DEV || !data.draft);
@@ -16,7 +17,7 @@ const { tag } = Astro.params;
 const { posts } = Astro.props;
 ---
 
-<Base title={`Tagged “${tag}”`} description={`Posts tagged ${tag}.`}>
+<Base title={`Posts tagged “${tag}”`} description={tagDescription(tag, posts)}>
   <header class="head">
     <p class="mono"><a href="/tags">All tags</a></p>
     <h1>{tag}</h1>

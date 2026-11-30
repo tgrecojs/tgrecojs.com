@@ -26,7 +26,19 @@ const posts = defineCollection({
     // The id the post was first published under. Comments and likes are stored under it,
     // so set it to the old id when you rename a post and they follow the post.
     originalId: z.string().optional(),
-  }),
+  })
+    // The description is the line under a post's title in search results, and it is printed
+    // on the social card. A search engine shows about 70 to 160 characters of it, so a
+    // published post has to land in that range. A draft can leave it for later.
+    .superRefine((post, ctx) => {
+      const length = [...post.description].length;
+      if (post.draft || (length >= 70 && length <= 160)) return;
+      ctx.addIssue({
+        code: 'custom',
+        path: ['description'],
+        message: `The description is ${length} characters. A published post needs 70 to 160: it is what search results and the social card show.`,
+      });
+    }),
 });
 
 export const collections = { posts };
