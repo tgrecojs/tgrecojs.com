@@ -41,6 +41,7 @@ if (existsSync(file)) {
 const fm = [
   '---',
   `title: ${JSON.stringify(title)}`,
+  '# 70 to 160 characters saying what the reader gets. Search results and the social card show it.',
   'description: ""',
   `pubDate: ${today}`,
   `tags: ${JSON.stringify(tags)}`,

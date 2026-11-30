@@ -5,6 +5,7 @@
 // `layout` and gives `title`, `description` and `updated` in its frontmatter.
 import Base from './Base.astro';
 import { formatDate } from '../lib/posts';
+import { site } from '../site';
 
 interface Props {
   frontmatter: {
@@ -19,7 +20,8 @@ const { title, description, updated } = Astro.props.frontmatter;
 const updatedDate = new Date(updated);
 ---
 
-<Base title={title} description={description}>
+{/* The browser tab and search results say whose notice it is; the heading on the page stays short. */}
+<Base title={`${title} on ${site.name}`} description={description}>
   <article class="notice">
     <header class="head">
       <h1>{title}</h1>

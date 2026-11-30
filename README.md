@@ -25,6 +25,22 @@ npm run new-post -- --title "What I saw tonight" --tags telescope,sky
 Fill in `description`, write, set `draft: false` when it is ready. Frontmatter fields are
 listed in `src/content.config.ts`.
 
+Before a post goes out:
+
+- **Description: 70 to 160 characters** that say what the reader gets. It is the line under
+  the title in search results and it is printed on the social card. The build stops on a
+  published post outside that range; a draft can leave it empty.
+- **Title: 60 characters at most.** The browser tab and search results show the title
+  followed by "— Thomas Greco". A title over 45 characters has no room for the name and is
+  shown alone, which is fine. One under 15 is too short even with the name.
+- **Images live in the repo.** Save the file in `src/assets` and link it from the post:
+  `![What it shows](../../assets/name.jpg)`. Astro converts and sizes it. An image linked
+  from another site is blocked by the security policy without any visible error. A
+  cross-posted post cannot use one yet: the mirror does not copy images.
+- **Reuse tags** where one fits. Every new tag becomes a page of its own.
+- **Set `updatedDate`** when you revise a published post. The sitemap reports it.
+- **Run `npm test`** before pushing. It checks all of the above on every page of the build.
+
 In post comments, **PFU** means **Prospective Future Update**. Preserve these notes:
 they record ideas to revisit later, rather than work required before publication.
 Other editorial comments describe changes to address in the current draft.
@@ -75,7 +91,10 @@ keep theirs under separate keys.
 
 Comments are GitHub Discussions shown by [giscus](https://giscus.app). They appear once
 `comments.repoId` and `comments.categoryId` are set in `src/site.ts`. The repo named there
-must be public, have Discussions turned on and have the giscus app installed.
+must be public, have Discussions turned on and have the giscus app installed. Nothing loads
+from giscus.app until the reader scrolls to within a screen of the comments. A post nobody
+has commented on has no Discussion yet, and giscus reports that with a 404 in the browser
+console; the first comment creates the Discussion.
 
 Likes and comments are stored under the post's id. When you rename a post, set
 `originalId` in its frontmatter to the old id so both follow it.
@@ -126,6 +145,17 @@ posts share the site card at `/og/home.png`. `npm test` builds the site and chec
 each card and its meta tags. Emoji in titles are drawn with
 [Twemoji](https://github.com/jdecked/twemoji) graphics, licensed CC-BY 4.0.
 
+## Fonts
+
+The site is set in IBM Plex Serif, Sans and Mono, served from the site itself.
+`src/styles/fonts.css` declares each weight and style, pointing at the files in the
+`@fontsource/ibm-plex-*` packages (the social cards read the same files), and the build
+copies the ones it names into `dist/_astro`. `src/layouts/Base.astro` preloads the two
+faces every page shows first. To add a weight, add its two rules to `fonts.css`; to change
+typeface, replace the rules, the preloads and the three `--f-*` variables in
+`src/styles/global.css`. The React sandbox preview copies these rules into its frame, which
+is why `vercel.json` lets any origin fetch the `.woff2` files.
+
 ## Crawlers, sitemap and notices
 
 - `public/robots.txt` lets every crawler read the site except the ones that collect pages
@@ -159,7 +189,8 @@ policies, and every path gets exactly one:
 Posts get the looser policy because they run code on purpose: a sandbox loads Monaco and
 TypeScript from typescriptlang.org, runs the reader's code from `blob:` modules, and
 previews React in a sandboxed frame built from inline scripts. A figure is one
-self-contained page with inline scripts. Posts may also show images from any `https:` host.
+self-contained page with inline scripts. Fonts and images come from this site under both
+policies.
 
 What to do when something changes:
 

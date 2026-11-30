@@ -3,6 +3,8 @@ import Base from '../layouts/Base.astro';
 ---
 
 <Base title="Offline" description="This page has not been saved for offline reading.">
+  {/* A fallback the service worker shows, not a page to find in search. */}
+  <meta slot="head" name="robots" content="noindex" />
   <section class="offline">
     <h1>You're offline</h1>
     <p class="prose">

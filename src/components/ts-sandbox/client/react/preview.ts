@@ -177,8 +177,29 @@ export const createPreview = (host: HTMLElement, title: string): Preview => {
   return { render, setTheme };
 };
 
-const fontsStylesheet = () =>
-  document.querySelector<HTMLLinkElement>('link[rel="stylesheet"][href*="fonts.googleapis.com"]')?.href;
+/**
+ * The page's own `@font-face` rules for the site's type (src/styles/fonts.css), copied
+ * into the frame so a preview is set in the same fonts as the post around it. The file
+ * URLs are made absolute: the frame has no address of its own to resolve them against.
+ */
+const fontFaces = () => {
+  const rules: string[] = [];
+  for (const sheet of document.styleSheets) {
+    let cssRules: CSSRuleList;
+    try {
+      cssRules = sheet.cssRules;
+    } catch {
+      continue; // a stylesheet from another site: the browser will not let us read it
+    }
+    const base = sheet.href ?? location.href;
+    for (const rule of cssRules) {
+      if (!(rule instanceof CSSFontFaceRule)) continue;
+      if (!rule.style.getPropertyValue('font-family').includes('IBM Plex')) continue;
+      rules.push(rule.cssText.replace(/url\((["']?)(.*?)\1\)/g, (_, _quote, url) => `url("${new URL(url, base).href}")`));
+    }
+  }
+  return rules.join('');
+};
 
 const buildDocument = (request: PreviewRequest, token: string) => {
   const imports: Record<string, string> = { ...importMap };
@@ -190,15 +211,13 @@ const buildDocument = (request: PreviewRequest, token: string) => {
     entryFile: request.entryFile,
     component: request.component,
   };
-  const fonts = fontsStylesheet();
   return [
     '<!doctype html>',
     `<html lang="en">`,
     '<head>',
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    fonts ? `<link rel="stylesheet" href="${escapeAttribute(fonts)}">` : '',
-    `<style>${themeCss(request.theme)}${BASE_CSS}</style>`,
+    `<style>${fontFaces()}${themeCss(request.theme)}${BASE_CSS}</style>`,
     `<script type="importmap">${json({ imports })}</script>`,
     '</head>',
     '<body>',
@@ -211,8 +230,6 @@ const buildDocument = (request: PreviewRequest, token: string) => {
 
 /** JSON that is safe inside an inline <script>: no `<` can end the element early. */
 const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
-
-const escapeAttribute = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 const stripExtension = (name: string) => name.replace(/\.(tsx?|jsx?)$/, '');
 

@@ -1,5 +1,10 @@
 ---
+import '../styles/fonts.css';
 import '../styles/global.css';
+// The two faces every page shows first (body text and headings), preloaded so they
+// start downloading with the page instead of after its stylesheet. See fonts.css.
+import bodyFont from '@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2?url';
+import headingFont from '@fontsource/ibm-plex-serif/files/ibm-plex-serif-latin-600-normal.woff2?url';
 import Analytics from '@vercel/analytics/astro';
 import SpeedInsights from '@vercel/speed-insights/astro';
 import ThemeScript from '../components/ThemeScript.astro';
@@ -36,6 +41,11 @@ const {
 const pageUrl = new URL(Astro.url.pathname, Astro.site);
 const canonicalURL = canonical ?? pageUrl.href;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+
+// The <title>: the page's own title, then the author's name. Search engines cut a title
+// off at about 60 characters, so a title too long to carry the name goes without it.
+const named = `${title} — ${SITE_NAME}`;
+const pageTitle = path === '/' ? site.title : [...named].length <= 60 ? named : title;
 
 // Structured data on every page: what the site is and who writes it, so search engines and
 // AI tools read those facts instead of guessing them. Posts add their own BlogPosting
@@ -79,16 +89,13 @@ const siteJsonLd = {
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:ital,wght@0,600;1,500&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="preload" href={bodyFont} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={headingFont} as="font" type="font/woff2" crossorigin />
 
-    <title>{path === '/' ? site.title : `${title} — ${SITE_NAME}`}</title>
+    <title>{pageTitle}</title>
     <meta name="description" content={description} />
-    <meta name="generator" content={Astro.generator} />
+    {/* Credits Astro without its version number, which would tell an attacker which known bugs to try. */}
+    <meta name="generator" content="Astro" />
 
     <meta property="og:type" content={type} />
     <meta property="og:site_name" content={SITE_NAME} />

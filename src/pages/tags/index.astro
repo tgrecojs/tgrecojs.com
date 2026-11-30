@@ -8,7 +8,10 @@ for (const post of posts) for (const tag of post.data.tags) counts.set(tag, (cou
 const tags = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 ---
 
-<Base title="Tags" description="Every tag used on tgrecojs.com.">
+<Base
+  title="Browse posts by tag"
+  description="Browse Thomas Greco's posts by topic: every tag used on tgrecojs.com, with the number of posts filed under each."
+>
   <header class="head">
     <h1>Tags</h1>
   </header>

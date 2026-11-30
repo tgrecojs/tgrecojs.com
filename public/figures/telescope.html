@@ -1095,14 +1095,15 @@ html body .kpad .go small{display:none}html body .kpad .go.down{transform:transl
 <script>(() => { const fig = document.getElementById("fig"); if (!fig) return;
   const wrap = document.createElement("div"); wrap.className = "zwrap"; fig.parentNode.insertBefore(wrap, fig); wrap.appendChild(fig);
   const chip = document.createElement("div"); chip.className = "zchip";
-  chip.innerHTML = '<button class="zm" aria-label="Zoom out">−</button><button class="zp" aria-label="Reset zoom">100%</button><button class="zi" aria-label="Zoom in">+</button>';
+  chip.innerHTML = '<button class="zm" aria-label="Zoom out">−</button><button class="zp" aria-label="100%, reset zoom">100%</button><button class="zi" aria-label="Zoom in">+</button>';
   wrap.appendChild(chip);
   let s = 1, tx = 0, ty = 0;
   const box = () => ({ w: fig.clientWidth, h: fig.clientHeight });
   const apply = () => { const { w, h } = box(); s = Math.min(5, Math.max(1, s));
     if (s <= 1.001){ s = 1; tx = ty = 0; } else { tx = Math.min(0, Math.max(w - w*s, tx)); ty = Math.min(0, Math.max(h - h*s, ty)); }
     fig.style.transform = s === 1 ? "" : `translate(${tx}px,${ty}px) scale(${s})`; wrap.classList.toggle("on", s > 1); document.documentElement.classList.toggle("zoomed", s > 1);   /* desktop: nothing is cut off, the page just does not scroll while zoomed */
-    chip.querySelector(".zp").textContent = Math.round(s*100) + "%"; grain(); };
+    const zp = chip.querySelector(".zp"), pct = Math.round(s*100) + "%"; zp.textContent = pct; zp.setAttribute("aria-label", pct + ", reset zoom");   /* the spoken name starts with the text on the button, so asking for "100%" by voice finds it */
+    grain(); };
   // the paper grain is noise in drawing units: zoomed, it would blow up into blotches, so its frequency rises with the
   // zoom and it stays the same fine grain on screen (the filter is rebuilt on resize, so this re-applies then too)
   const grain = () => { const fl = document.getElementById("hand"); if (!fl) return;

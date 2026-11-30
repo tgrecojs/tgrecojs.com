@@ -26,27 +26,42 @@ const { repo, repoId, category, categoryId } = site.comments;
 
 <script>
   // giscus reads its settings from its own script tag, so the tag is built here, where the
-  // reader's current theme is known. Its iframe loads lazily, when the reader gets near it.
+  // reader's current theme is known. Nothing is fetched from giscus.app until the reader is
+  // within about a screen of the comments: most readers never scroll that far, and on a
+  // short post the comment box would otherwise load with the page.
   const host = document.querySelector<HTMLElement>('.giscus');
   if (host) {
     const system = matchMedia('(prefers-color-scheme: dark)');
     const theme = () => document.documentElement.dataset.theme ?? (system.matches ? 'dark' : 'light');
 
-    const client = document.createElement('script');
-    client.src = 'https://giscus.app/client.js';
-    client.async = true;
-    client.crossOrigin = 'anonymous';
-    Object.assign(client.dataset, host.dataset, {
-      mapping: 'specific',
-      strict: '1',
-      reactionsEnabled: '0',
-      emitMetadata: '0',
-      inputPosition: 'top',
-      theme: theme(),
-      lang: 'en',
-      loading: 'lazy',
-    });
-    host.after(client);
+    const load = () => {
+      const client = document.createElement('script');
+      client.src = 'https://giscus.app/client.js';
+      client.async = true;
+      client.crossOrigin = 'anonymous';
+      Object.assign(client.dataset, host.dataset, {
+        mapping: 'specific',
+        strict: '1',
+        reactionsEnabled: '0',
+        emitMetadata: '0',
+        inputPosition: 'top',
+        theme: theme(),
+        lang: 'en',
+        loading: 'lazy',
+      });
+      host.after(client);
+    };
+
+    // `100%` is one screen's height above and below what the reader can see.
+    const nearby = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        nearby.disconnect();
+        load();
+      },
+      { rootMargin: '100% 0px' },
+    );
+    nearby.observe(host);
 
     // Keep the iframe's theme in step with the site's toggle and the system setting.
     const sync = () =>
