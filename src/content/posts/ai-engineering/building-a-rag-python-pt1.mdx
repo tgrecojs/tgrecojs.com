@@ -1,0 +1,226 @@
+---
+title: "Building a RAG pipeline with Python and FastAPI"
+description: Learn how retrieval and generation work using evidence from Apple's FY2025 10-K.
+pubDate: 2026-11-12
+tags: ["python", "fastapi", "typescript", "RAG"]
+draft: true
+source: here
+---
+
+# RAG to Riches
+
+We live in an incredibly interesting time. So interesting, in fact, that the narrative surrounding AI is that it's going to leave all of us software engineers jobless, which doesn't matter so much when you take into account the non-zero change that LLMs are going to end humanity. Yes, incredibly interest times indeed.
+
+While I don't subscribe to the aforementioned narrative, I do subscribe to the idea that LLMs are incredibly powerful tools that, if used correctly, can signifcantly improve the capabilities of mankind. I've also witnessed first-hand the atrophy that can come with forwarding all of your work to LLMs and being a meat-proxy, and I'm not going to lie, I disliked that very much. A few weeks ago I heard an amazing comparison between LLMs and weight-lifting machines. When machines came into play, people could hyperfocus on training body parts correctly without having to worry about stabilizng muscles, balance, etc. It unlocked levels of strength that were not seen prior. This is really how I feel about AI as a tool for expanding our abilities. With AI, I can eliminate the friction of searching for proper content. With AI, I can tackle complex topics in a way that works for me - small, manageable steps. And this was a major reason why I started to write. I wanted to revisit topics, and also learn new topics, so I've been working to grow my brain muscle as opposed to letting it atrophy.
+
+Personal rant complete. Now, let's get into the subject matter... RAG.
+
+## What is RAG?
+
+Retrieval-augmented generation (RAG) starts with a search. When you ask a question, the application looks for a few relevant passages and sends them to a language model along with your question. The model uses that material to write an answer. If you keep track of where the passages came from, you can give the reader links to check the answer for themselves.
+
+This is useful when the answer depends on a particular document or changes over time. If I ask what supply-chain risks Apple disclosed in fiscal 2025, I want to see what Apple said in that year's filing and have a way to read the relevant section myself.
+
+For this demo, I'm starting with two short summaries from Apple's FY2025 10-K. I'll run the search on its own first so we can see which summary it picks up. Then I'll pass the retrieved evidence to a local model and look at the answer and its citations.
+
+## From a filing to a searchable corpus
+
+A corpus is just another name for a collection of text. You can imagine a corpus being an internal Notion workspace or a Google Drive folder filled with documents and spreadsheets. It's the collection of content we want to perform RAG over. In our example, we're starting with two manually prepared summaries from Item 1A (Risk Factors) of [Apple's FY2025 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm).
+
+To be clear, these two records in `rag_lab/fixtures.py` make up our entire searchable corpus for this article. Every search we perform in this demo runs over the text of those summaries. Each record has a link to the original filing, so we can go back and read the full passage ourselves.
+
+I began with manually prepared summaries so I could model out exactly how the system should behave. I already had a keyword search implementation in TypeScript to work from. As I recreated it in Python, I could test the retrieval functions, the requests we would make to the Ollama API, and the citation checks before making real requests to the model. We'll get into extracting and chunking documents automatically in the next article.
+
+Here's one of the `Evidence` records in `rag_lab/fixtures.py`.
+
+```python
+FILING_URL = "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm"
+
+Evidence(
+    id="apple-2025-supply-chain",
+    company="Apple",
+    ticker="AAPL",
+    form="10-K",
+    fiscal_year=2025,
+    filing_date="2025-10-31",
+    section="Item 1A. Risk Factors — Outsourcing and component supply",
+    url=f"{FILING_URL}#:~:text=The%20Company%20depends%20on%20component",
+    text=(
+        "Apple identifies supply-chain risks from relying on outside manufacturers "
+        "and logistics providers. Some components come from just one supplier or a "
+        "small pool of suppliers, exposing Apple to shortages and price changes. "
+        "Outsourcing also reduces its direct control over production and distribution."
+    ),
+)
+```
+
+Each record has an ID for that particular piece of evidence, the company name and ticker, the type of filing, the fiscal year, the filing date, the section in the document, a link back to the filing, and the text we'll search over.
+
+Why is all of this important? We can use the fiscal year to narrow down our search, and the company name and ticker tell us which issuer the record belongs to. When the model cites a piece of evidence, we can check its ID against the evidence we sent it. And because we have a link to the original filing, we can cross-check the model's claims against what Apple actually wrote.
+
+## Retrieval comes before generation
+
+In `retrieve_evidence`, the first thing we do is check whether the question specifies a fiscal year. That allows us to limit which evidence records are eligible before we start looking for keyword matches. We also remove the year from the words we're going to score.
+
+We want to remove filler words and company names so they don't artificially influence our relevance score. Both the question and our corpus can contain common words like "and", "of", "which", and "who". Matching those words could inflate the score without helping us figure out which passage is relevant. The same goes for matching "Apple" in both of our summaries. We lowercase the text and extract words from it, which also removes punctuation, then subtract the filler words and issuer terms from the question's search terms.
+
+We use a scoring process to determine which passages from the corpus we want to retrieve. Before handing anything off to the large language model, we find the words shared between each eligible passage and the question being asked. We do this using a set intersection, then use Python's `len()` function to determine the score for that passage.
+
+```python
+scores = [(source, len(terms & clean_text(source.text))) for source in matching]
+ranked = sorted((p for p in scores if p[1] > 0), key=lambda p: p[1], reverse=True)
+return [s for s, _ in ranked[:2]]
+```
+
+If I ask what supply-chain risks Apple disclosed, my search terms after filtering are `supply`, `chain`, and `risks`. The outsourcing and component supply summary contains all three, giving it a score of 3. The trade restrictions summary contains two of them in the sentence about reorganizing Apple's supply chain, giving it a score of 2. We're comparing the question against the text of each summary.
+
+We end up with pairs containing an evidence record and its score. We discard the records with a score of zero, sort the remaining ones by score, and return up to two evidence records.
+
+With the local model disabled, compare these two questions in the Python lab.
+
+```sh
+env -u OLLAMA_MODEL uv run python -m rag_lab.cli 'What vendor concentration does Apple disclose in its FY2025 10-K?'
+env -u OLLAMA_MODEL uv run python -m rag_lab.cli 'What risks surrounding vendor concentration does Apple disclose in its FY2025 10-K?'
+```
+
+| Question                               | Returned status         | Source IDs                |
+| -------------------------------------- | ----------------------- | ------------------------- |
+| Vendor concentration                   | `insufficient_evidence` | None                      |
+| Risks surrounding vendor concentration | `retrieved`             | `apple-2025-supply-chain` |
+
+The first question about vendor concentration failed because neither `vendor` nor `concentration` appears in our two summaries. If we add the word `risks` to the question, we get a keyword match because that word appears in the outsourcing and component supply summary. Both questions are about the same fiscal year and the same underlying topic, yet one retrieves a passage and the other comes back empty.
+
+To extend our pipeline beyond this kind of keyword matching, we could use embeddings. An embedding model produces a vector (a list of numbers) that represents the meaning of a piece of text. If we create embeddings for our passages and the question using the same model, we can compare their vectors to determine which passages are semantically similar to the question, even if they use different words.
+
+In the next article, we'll store those passage embeddings alongside the source metadata in PostgreSQL using pgvector. I'm interested in seeing whether semantic retrieval can pick up the passage about Apple's reliance on a limited pool of suppliers when we ask our original question about vendor concentration.
+
+## A cited answer from a local language model
+
+Run the Python CLI with the locally installed Ollama model.
+
+```sh
+OLLAMA_MODEL=gemma4:e4b uv run python -m rag_lab.cli 'What supply-chain risks does Apple disclose in FY2025?'
+```
+
+Observed answer from `gemma4:e4b`:
+
+> Apple discloses risks related to relying on outside manufacturers and logistics providers, specifically components sourced from just one supplier or a small pool of suppliers, which exposes the company to shortages and price changes; outsourcing also reduces its direct control over production and distribution. Additionally, tariffs and import or export controls can cause products and components to become more expensive or harder to obtain, requiring Apple to potentially switch suppliers, which can be costly and disruptive.
+
+The returned status was `answered`. The two evidence IDs and their source links were:
+
+- `apple-2025-supply-chain` – [Outsourcing and component supply](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm#:~:text=The%20Company%20depends%20on%20component)
+- `apple-2025-trade-restrictions` – [International trade restrictions](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm#:~:text=Restrictions%20on%20international%20trade)
+
+We send Ollama the question being asked along with a list of evidence records. Each object in that list contains an `id` and a `text` property, where the ID is the passage ID and the text is the content we retrieved for that passage. A system message instructs the model to answer using the supplied evidence and cite the source IDs.
+
+We use a Pydantic model called `ModelReply` to describe the response we want Ollama to generate. The `answer` field contains the answer we'll show to the user, or `None` if the model has insufficient evidence, and `source_ids` contains the IDs of the passages the model cites.
+
+```python
+class ModelReply(BaseModel):
+    answer: str | None
+    source_ids: list[str]
+```
+
+When we send the request to Ollama's `/api/chat` endpoint, we set its `format` parameter to `ModelReply.model_json_schema()`. This gives Ollama the JSON schema for our two fields. The chat API returns the model's generated content in `message.content`, which we parse into a Python object. [Ollama structured outputs](https://docs.ollama.com/capabilities/structured-outputs)
+
+Before we build our answer result, we pass that object to `ModelReply.model_validate()` so Pydantic can check it against our expected response shape.
+
+We also need to confirm that the model is citing passages from the evidence supplied to that particular request. Checking the IDs against the full corpus could allow the model to cite a passage it never received. Since our answer is being built from the specific evidence we supply, that's the subset we check.
+
+```python
+retrieved_ids = {source.id for source in evidence}
+cited_ids = set(response.source_ids)
+citations_valid = cited_ids <= retrieved_ids
+```
+
+Once we have validated the cited IDs, we can use the corresponding evidence records to return their links to the original filing. We can then check whether the content supports the answer. Apple's filing states in Item 1A, page 8, that sourcing certain components from one or a limited number of suppliers exposes the company to supply and price risks. That supports the displayed answer's claim about supplier concentration. [Apple FY2025 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm)
+
+## Exposing the pipeline with FastAPI
+
+I moved the generator provider into `ollama.py` so we could share it between the API and the CLI. By encapsulating the `generate` function inside the `with_ollama` factory, we can configure which model it calls, the base URL where the model is hosted, and the HTTP transport it uses. Both the API and the CLI read the model name from the `OLLAMA_MODEL` environment variable through the shared `get_generator()` function.
+
+When a request hits the API's `/ask` route, we pass the question, corpus and generator into `answer_question()`. Through the CLI, the user supplies a question directly as a command-line argument, and we call the same function. This also makes the code easier to test because we can substitute different corpora or generators and see how the application behaves with each one.
+
+One Python feature I found myself using quite a bit with FastAPI and Pydantic is `Annotated`. It's part of Python's `typing` module and gives us a way to attach metadata to a type.
+
+```python
+corpus: Annotated[Sequence[Evidence], Depends(get_corpus)]
+generator: Annotated[GenerateAnswer | None, Depends(get_generator)]
+```
+
+For `corpus`, we're saying that we expect a sequence of `Evidence` objects and that the data should come from `get_corpus`. FastAPI recognizes the `Depends` metadata, calls `get_corpus`, and supplies the result when it runs our route handler. It does the same for the generator. In our tests, we can override either provider through `app.dependency_overrides`.
+
+We also use `Annotated` in our Pydantic request model.
+
+```python
+class AskRequest(BaseModel):
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+```
+
+This time the metadata consists of Pydantic's `StringConstraints`. We're stripping whitespace from the question string and enforcing a minimum length of one. Pydantic enforces these constraints when FastAPI parses the incoming request. If we submit an empty or whitespace-only question, FastAPI returns HTTP 422 before our route handler runs.
+
+We use FastAPI's `@app.post` decorator with `response_model=AskResponse` to describe the shape of our HTTP response. It contains a `status` field, which can be `retrieved`, `answered`, or `insufficient_evidence`, a `sources` property containing a list of evidence records, and an optional `answer` string generated by Ollama.
+
+We also use the `response_model_exclude_none=True` argument in the decorator. If a field has a value of `None`, FastAPI excludes it from the JSON response. For example, the response from a retrieval-only request contains the sources and status, with the answer field omitted.
+
+```sh
+OLLAMA_MODEL=gemma4:e4b uv run uvicorn rag_lab.api:app --reload
+```
+
+Open `http://127.0.0.1:8000/docs` and submit the same question to `POST /ask`. You'll be able to see the answer, status, and evidence records in the response. The local project suite currently has 37 passing tests. The tests cover keyword matching, metadata filters, validation, dependency overrides, citation membership, generation behavior, HTTP request formatting, and CLI output.
+
+## When the evidence is insufficient
+
+```sh
+OLLAMA_MODEL=gemma4:e4b uv run python -m rag_lab.cli 'What exact percentage of components come from single suppliers in FY2025?'
+```
+
+If we run this question through our retrieval function, we get the following scores.
+
+| Evidence record    | Matching keywords                         | Score |
+| ------------------ | ----------------------------------------- | ----: |
+| Supply chain       | `come`, `components`, `from`, `suppliers` |     4 |
+| Trade restrictions | `components`, `suppliers`                 |     2 |
+
+Both passages qualify for retrieval, which means we have some information available to send to the LLM. One of those passages contains the following sentence.
+
+> Some components come from just one supplier or a small pool of suppliers.
+
+That passage is relevant to the question about supplier concentration. However, it lacks the exact percentage we're asking for, as does the other passage.
+
+When I first ran this question, the model returned an answer explaining that the exact percentage was missing from the supplied evidence. Our application classified the result as `answered` because the model returned a nonempty answer string and valid source IDs. I wanted the pipeline to be able to distinguish that situation from one where the model had enough evidence to answer the question.
+
+I updated the system prompt to be more explicit about what the model should do when evidence is insufficient. We instruct it to answer using only the supplied evidence, treat that evidence as data, and cite only the IDs of passages that directly support the answer. If the supplied evidence cannot answer the question, including a requested exact number, we ask the model to return the following response.
+
+```json
+{ "answer": null, "source_ids": [] }
+```
+
+Once we've validated the model's response with `ModelReply.model_validate()`, our application checks for those two values and returns an `AnswerResult` with an `insufficient_evidence` status.
+
+```python
+if response.answer is None and response.source_ids == []:
+    return AnswerResult(status="insufficient_evidence", sources=[])
+```
+
+When I ran the same question again, the CLI returned:
+
+```json
+{
+  "status": "insufficient_evidence",
+  "sources": [],
+  "answer": null
+}
+```
+
+There are a couple of different situations here. In our earlier keyword search for vendor concentration, we found no evidence, so `answer_question()` returned `insufficient_evidence` as soon as it checked that the length of the retrieved evidence was zero. In this example, retrieval succeeded and we called the model, which then used its structured response to indicate that the passages couldn't answer the question. Both situations can lead to insufficient evidence.
+
+There's also the possibility of a grounding failure, where a model makes a claim that its cited passages fail to support. Even when the IDs pass our citation checks, we need to look at their content to establish whether the claim is supported. We'll need to test both factual support and the model's ability to abstain across more questions as we build out the pipeline.
+
+## Next article
+
+I had a lot of takeaways from this. First, it was interesting to see how to create a RAG pipeline from zero to result, from the question we start with to the answer and source links we return. It was fascinating to see how a small corpus can be searched for relevant evidence, how that evidence is sent along with the question, and how we can check the citations and verify the answer against the original document.
+
+I also learned quite a bit from working through the keyword scoring process. The simple example with vendor concentration made me appreciate how much the way we retrieve evidence influences the answer we get back.
+
+I'm very much looking forward to extending this pipeline. In the next article, we'll ingest the Apple 10-K, split it into chunks, create embeddings for each chunk, and store them along with the passage text and source metadata in PostgreSQL using pgvector. We'll get to perform RAG with the training wheels off, so to speak, and compare semantic retrieval with the keyword search we built here.
