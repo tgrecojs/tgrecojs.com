@@ -2,7 +2,7 @@
 layout: ../layouts/Notice.astro
 title: Accessibility
 description: How tgrecojs.com is built to be usable by everyone, what has been tested, what is known to fall short, and how to report a problem.
-updated: 2026-11-29
+updated: 2026-12-29
 ---
 
 I want everyone to be able to read this site, whatever device or assistive technology
@@ -17,16 +17,22 @@ they use. The target is level AA of the
 - Buttons, tags and navigation links have a touch target at least 44 pixels tall, and
   everything you can focus shows a visible outline.
 - Images have text alternatives.
-- Animation is short, and it is switched off when your system asks for reduced motion.
+- Animation is short, and it is switched off when your system asks for reduced motion. That
+  includes the shooting stars and the screensaver, which you can also turn off yourself in
+  "About this desktop", in the menu at the top left.
+- The site has single-key shortcuts (press ? for the list). They do nothing while you are
+  typing in a field, and they can be turned off in the same list.
+- Windows can be dragged with a mouse, but nothing on the site needs dragging.
 - Posts can be read with JavaScript turned off. Code examples appear as plain code blocks
   first; the editor loads only when you ask for it.
 
 ## What has been tested
 
-An automated check with axe-core, run through Lighthouse on 29 November 2026, found no
-WCAG 2.2 level A or AA failures on the home page. Automated checks catch only some
-problems, and the site has not had a formal audit or testing by people who use assistive
-technology.
+The site was redesigned in December 2026, and the new design has not had an automated
+check yet. The last one, with axe-core run through Lighthouse on 29 November 2026, found
+no WCAG 2.2 level A or AA failures on the home page as it was then. Automated checks catch
+only some problems, and the site has not had a formal audit or testing by people who use
+assistive technology.
 
 ## Known limits
 
@@ -36,6 +42,10 @@ technology.
   on the page as a plain block as well.
 - **Interactive figures.** Some posts include a drawing you can turn and operate. Its
   controls are buttons with labels, but I have not tested it with a screen reader.
+- **The game.** Meteor Watch, in the menu at the top left, needs sight and quick, timed
+  key presses or taps. It is a toy: nothing else on the site depends on it.
+- **The night sky** behind the pages is decoration. What it shows that matters, the moon's
+  phase and the meteor showers, is written out in "Tonight's sky".
 - **Comments** come from giscus and GitHub, whose accessibility I do not control.
 
 ## Report a problem

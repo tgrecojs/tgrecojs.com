@@ -2,7 +2,7 @@
 layout: ../layouts/Notice.astro
 title: Privacy
 description: What tgrecojs.com collects when you read it, which other services it loads, and how to reach me about it.
-updated: 2026-11-30
+updated: 2026-12-29
 ---
 
 This is a personal site. It has no accounts, no advertising and no newsletter, and it sets
@@ -34,6 +34,10 @@ question about this page.
 - **Likes.** Liking a post sends a request to this site. Your IP address is used once, to
   count one like per address; the counter, stored with [Upstash](https://upstash.com/trust/privacy.pdf),
   keeps a tally of distinct addresses, not the addresses themselves.
+- **Game scores.** The site has a small game, Meteor Watch. If you save a score, the name
+  you type and that score are sent to this site and stored with Upstash, and everyone who
+  opens the game can see them on the list. Nothing else is stored with them: no address
+  and no time. Any name will do; it does not have to be yours.
 - **Comments** are [GitHub Discussions](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement),
   shown by [giscus](https://github.com/giscus/giscus/blob/main/PRIVACY-POLICY.md). The
   comment box loads from giscus.app when you scroll near it. To comment you sign in with
@@ -45,9 +49,18 @@ question about this page.
 ## What is kept in your browser
 
 Your light or dark theme choice and the posts you have liked are saved in your browser's
-local storage. Pages you have opened are cached on your device so they still load
-offline. None of this leaves your device, and clearing the site's data in your browser
-removes it.
+local storage. So are the settings in "About this desktop" (shooting stars, constellation
+lines, the screensaver, keyboard shortcuts), the name you last saved a game score under,
+and the score itself when the shared list cannot be reached. Pages you have opened are
+cached on your device so they still load offline.
+
+The night sky behind the pages is drawn for roughly where you are. That starts as a guess
+from your device's time zone, with nothing asked. If you choose "My own location" in
+Tonight's sky, your browser asks you first, and the answer, rounded to the nearest degree,
+is saved in local storage until you choose another option. The sky is worked out in your
+browser. Neither the guess nor your location is sent to me or to anyone else.
+
+None of this leaves your device, and clearing the site's data in your browser removes it.
 
 ## Email
 
@@ -56,6 +69,6 @@ If you email me, I receive your address and whatever you write, and I use them t
 ## Your choices
 
 The visit counts cannot be tied to a person, so there is no record of you for me to look
-up or delete. If you want a comment removed, or you have written to me and want that
-email deleted, tell me at [hello@tgrecojs.com](mailto:hello@tgrecojs.com) and I will
-do it.
+up or delete. If you want a comment removed, a name taken off the game's score list, or
+an email you sent me deleted, tell me at [hello@tgrecojs.com](mailto:hello@tgrecojs.com)
+and I will do it.
