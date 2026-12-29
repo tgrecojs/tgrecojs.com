@@ -8,29 +8,51 @@ import rehypeKatex from 'rehype-katex';
 import { nightSkyLight, nightSkyDark } from './src/styles/shiki-night-sky.mjs';
 import { checkInlineScripts } from './scripts/csp-check.mjs';
 
-// Vercel deploys api/likes.ts as a function, but `astro dev` knows nothing about the api/
-// folder. This plugin answers /api/likes in dev by running that same file, so the like
-// button works locally. The store's credentials come from .env.local (`vercel env pull`).
-const likesInDev = {
-  name: 'likes-in-dev',
+// Vercel deploys each file in api/ as a function, but `astro dev` knows nothing about that
+// folder. This plugin answers /api/likes and /api/scores in dev by running those same files,
+// so the like button and the game's score list work locally. The store's credentials come
+// from .env.local (`vercel env pull`).
+const functions = {
+  likes: () => import('./api/likes.ts'),
+  scores: () => import('./api/scores.ts'),
+};
+const functionsInDev = {
+  name: 'functions-in-dev',
   apply: 'serve',
   configureServer(server) {
     try {
       process.loadEnvFile('.env.local');
     } catch {
-      // No credentials pulled: the function answers 503 and the like button stays hidden.
+      // No credentials pulled: the functions answer 503, the like button stays hidden and
+      // the game keeps its scores on the device.
     }
-    server.middlewares.use('/api/likes', async (req, res) => {
-      const { default: likes } = await import('./api/likes.ts');
-      const response = await likes.fetch(
-        new Request(new URL(req.originalUrl, 'http://localhost'), {
-          method: req.method,
-          headers: { 'x-forwarded-for': req.socket.remoteAddress ?? '' },
-        }),
-      );
-      res.writeHead(response.status, Object.fromEntries(response.headers));
-      res.end(await response.text());
-    });
+    for (const [name, load] of Object.entries(functions)) {
+      server.middlewares.use(`/api/${name}`, async (req, res) => {
+        try {
+          const { default: handler } = await load();
+          const sent = [];
+          for await (const chunk of req) sent.push(chunk);
+          const headers = { 'x-forwarded-for': req.socket.remoteAddress ?? '' };
+          for (const key of ['content-type', 'sec-fetch-site']) if (req.headers[key]) headers[key] = req.headers[key];
+          const withBody = sent.length && req.method !== 'GET' && req.method !== 'HEAD';
+          const response = await handler.fetch(
+            new Request(new URL(req.originalUrl, 'http://localhost'), {
+              method: req.method,
+              headers,
+              body: withBody ? Buffer.concat(sent) : undefined,
+            }),
+          );
+          res.writeHead(response.status, Object.fromEntries(response.headers));
+          res.end(await response.text());
+        } catch (error) {
+          // A function that will not load (a syntax error while editing it) or a request it
+          // cannot take: answer, so the page is not left waiting.
+          console.error(`[functions-in-dev] /api/${name}:`, error);
+          if (!res.headersSent) res.writeHead(500, { 'content-type': 'application/json' });
+          res.end(JSON.stringify({ error: 'The function failed in dev. See the terminal.' }));
+        }
+      });
+    }
   },
 };
 
@@ -64,11 +86,12 @@ export default defineConfig({
   site: 'https://tgrecojs.com',
   trailingSlash: 'never',
   vite: {
-    plugins: [likesInDev],
+    plugins: [functionsInDev],
     // Astro copies a small script into the page as an inline script, and an inline script
     // needs its hash in the Content-Security-Policy. Keeping scripts in files means the
-    // policy in vercel.json only has to list the one script that must be inline
-    // (ThemeScript). Stylesheets and other assets keep Vite's default limit.
+    // policy in vercel.json only has to list the two scripts that must be inline
+    // (ThemeScript, and the one in Base.astro's head). Stylesheets and other assets keep
+    // Vite's default limit.
     build: { assetsInlineLimit: (file) => (file.endsWith('.js') ? false : undefined) },
   },
   integrations: [

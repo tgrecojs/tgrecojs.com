@@ -1,0 +1,59 @@
+---
+// The menu bar across the top of every page. On the left: the system menu (the star), then
+// the site's own places. On the right: the moon at tonight's phase, the light and dark
+// switch, and a clock. client/menu.ts opens the menu; client/sky.ts draws the moon.
+import ThemeToggle from '../ThemeToggle.astro';
+import { icons } from './icons';
+
+interface Props {
+  /** The page's path, without a trailing slash: "/" for home. */
+  path: string;
+}
+const { path } = Astro.props;
+// A tag's own page belongs to Tags without being it.
+const inTags = path === '/tags' ? 'page' : path.startsWith('/tags/') ? 'true' : undefined;
+---
+
+<header class="vs-bar">
+  <nav aria-label="Site">
+    <div class="vs-menu-wrap" data-menu>
+      <button
+        type="button"
+        class="vs-menu vs-menu-mark"
+        data-menu-button
+        aria-expanded="false"
+        aria-controls="vs-system-menu"
+        aria-label="Stargazer menu"
+      >
+        <Fragment set:html={icons.star} />
+        <span>Stargazer</span>
+      </button>
+      <ul id="vs-system-menu" class="vs-drop" data-menu-list hidden>
+        <li><button type="button" data-open="about">About this desktop</button></li>
+        <li><button type="button" data-open="sky">Tonight’s sky</button></li>
+        <li><button type="button" data-open="keys">Keyboard shortcuts</button></li>
+        <li class="vs-drop-rule" aria-hidden="true"></li>
+        <li><button type="button" data-open="terminal">Terminal</button></li>
+        <li><button type="button" data-open="telescope">Telescope</button></li>
+        <li><button type="button" data-open="game">Meteor Watch</button></li>
+        <li class="vs-drop-rule" aria-hidden="true"></li>
+        <li><button type="button" data-do="show-sky">Show the sky</button></li>
+        <li><button type="button" data-do="sleep">Sleep</button></li>
+      </ul>
+    </div>
+    <a class="vs-menu" href="/" aria-current={path === '/' ? 'page' : undefined} data-home>Home</a>
+    <a class="vs-menu" href="/tags" aria-current={inTags}>Tags</a>
+    <a class="vs-menu" href="/rss.xml">RSS</a>
+  </nav>
+  <div class="vs-bar-end">
+    {/* Filled in on the nights around a meteor shower's peak. */}
+    <button type="button" class="vs-menu vs-sky-note" data-sky-note data-open="sky" hidden></button>
+    <button type="button" class="vs-menu vs-moon" data-moon data-open="sky" aria-label="Tonight’s sky">
+      <span data-moon-icon="16"></span>
+    </button>
+    <ThemeToggle />
+    {/* Empty until the page's script fills it. Until then it shows the time the script in
+        the page's head worked out before anything was drawn (see Base.astro). */}
+    <span class="vs-clock" data-clock aria-hidden="true"></span>
+  </div>
+</header>

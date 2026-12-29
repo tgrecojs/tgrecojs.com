@@ -1,0 +1,762 @@
+/* The desktop ("Stargazer OS"): the look of every page.
+   A small retro desktop under a night sky. The sky is always dark; windows, the menu bar
+   and everything inside them use the tokens in global.css, so they follow the light or
+   dark theme and the site's other components (sandbox, figures, the post ending, the
+   webring) need no edits. This file draws the first look: square corners, ink borders and
+   the flat cobalt shadow. stargazer-looks.css restyles it, and Base.astro says which look
+   a page wears. Everything is nested under html.vs, the class Base.astro puts on <html>. */
+
+html.vs {
+  --sky: #070b17;
+  --bar-h: 2rem;
+  --title-h: 1.875rem;
+  --status-h: 1.75rem;
+  /* The two edges of a raised surface: lit from the top left. */
+  --bevel-hi: rgba(255, 255, 255, .9);
+  --bevel-lo: rgba(15, 23, 38, .16);
+  /* A selected row, a pointed-at menu. */
+  --select: #2f55d4;
+  --control-radius: 0;
+  /* Corners: windows and menus, buttons and fields, small squares (tick boxes, title-bar
+     boxes, keys), and things set into a window (pictures, code, tables). */
+  --r-win: 0; --r-ctl: 0; --r-box: 0; --r-in: 0;
+  background: var(--sky);
+  scroll-padding-top: calc(var(--bar-h) + var(--title-h) + 1.25rem);
+  /* The reader's status bar sticks to the bottom: a link reached with Tab must not stop under it. */
+  scroll-padding-bottom: calc(var(--status-h) + 1rem);
+}
+@media (prefers-color-scheme: dark) {
+  html.vs:not([data-theme="light"]) {
+    --paper: #121a2d; --paper-2: #1e2842; --rule: #36425f;
+    --bevel-hi: rgba(255, 255, 255, .13); --bevel-lo: rgba(0, 0, 0, .5);
+    --select: #3a5bd9;
+  }
+}
+html.vs[data-theme="dark"] {
+  --paper: #121a2d; --paper-2: #1e2842; --rule: #36425f;
+  --bevel-hi: rgba(255, 255, 255, .13); --bevel-lo: rgba(0, 0, 0, .5);
+  --select: #3a5bd9;
+}
+/* The furniture's lines, fills and shadows. Each is built from the colours of the place
+   it is used, so the parts that sit straight on the sky (.vs-sky) work theirs out again.
+   The other looks in stargazer-looks.css change these and little else. */
+html.vs, html.vs .vs-sky {
+  --win-line: 1.5px solid var(--ink);    /* round a window, a menu, a dialog */
+  --ctl-line: 1.5px solid var(--ink);    /* round a button, a box, a field, a key */
+  --inset-line: 1.5px solid var(--ink);  /* round a picture set into a window */
+  --seam: 1.5px solid var(--ink);        /* inside a window: under its title bar, over its status bar */
+  --bar-line: 1.5px solid var(--ink);    /* under the menu bar */
+  --win-fill: var(--paper); --bar-fill: var(--paper-2); --menu-fill: var(--paper);
+  --win-shadow: 6px 6px 0 var(--shadow);
+  --win-lift: 10px 10px 0 var(--shadow); /* a window being dragged */
+  --pane-shadow: 6px 6px 0 #2f55d4;      /* a pane on the sky itself */
+  --bevel: inset 1px 1px 0 var(--bevel-hi), inset -1px -1px 0 var(--bevel-lo);
+  --btn-shade: inset 1px 1px 0 var(--bevel-hi), inset -2px -2px 0 var(--bevel-lo), 2px 2px 0 var(--ink);
+  --btn-down: inset 2px 2px 0 var(--bevel-lo);
+  --btn-move: 2px 2px;                   /* how far a pressed button travels */
+  --key-shade: 2px 2px 0 var(--ink);
+}
+/* Touch: the bars grow to a size a finger can hit. */
+@media (pointer: coarse) {
+  html.vs { --bar-h: 2.875rem; --title-h: 2.75rem; }
+}
+
+/* Anything that sits straight on the sky (desktop icons, the footer line) reads the
+   night values whatever the theme. */
+html.vs .vs-sky {
+  --ink: #e8edf6; --ink-2: #adb7ca; --ink-3: #8a96ad;
+  --paper: var(--sky); --paper-2: #1a2133; --rule: #2b3550;
+  --accent: #f4b829; --focus-ring: 2px solid #f4b829;
+  --bevel-hi: rgba(255, 255, 255, .13); --bevel-lo: rgba(0, 0, 0, .5);
+  color: var(--ink);
+}
+
+html.vs {
+  /* ─── The sky: a glow in one corner and two star fields that tile at different sizes,
+     so the pattern does not visibly repeat. Fixed layers, so scrolling repaints nothing. ─── */
+  &::before, body::before, body::after { content: ""; position: fixed; inset: 0; pointer-events: none; }
+  &::before {
+    z-index: -3;
+    background:
+      radial-gradient(70rem 34rem at 88% -10%, rgba(47, 85, 212, .42), transparent 62%),
+      radial-gradient(48rem 24rem at -6% 108%, rgba(118, 160, 226, .14), transparent 60%);
+  }
+  body::before {
+    z-index: -2; background-size: 430px 430px;
+    background-image:
+      radial-gradient(circle at 31px 47px, #fff 0 1px, transparent 1.3px),
+      radial-gradient(circle at 112px 203px, rgba(255, 255, 255, .55) 0 .9px, transparent 1.3px),
+      radial-gradient(circle at 187px 92px, #f4b829 0 1.3px, transparent 1.7px),
+      radial-gradient(circle at 251px 331px, rgba(255, 255, 255, .7) 0 .9px, transparent 1.3px),
+      radial-gradient(circle at 302px 151px, #fff 0 1px, transparent 1.3px),
+      radial-gradient(circle at 366px 271px, rgba(255, 255, 255, .45) 0 .9px, transparent 1.3px),
+      radial-gradient(circle at 402px 38px, #9bbcf0 0 1.2px, transparent 1.6px),
+      radial-gradient(circle at 71px 362px, rgba(255, 255, 255, .6) 0 .9px, transparent 1.3px),
+      radial-gradient(circle at 223px 11px, rgba(255, 255, 255, .5) 0 .9px, transparent 1.3px),
+      radial-gradient(circle at 147px 291px, #fff 0 1px, transparent 1.3px),
+      radial-gradient(circle at 333px 398px, rgba(255, 255, 255, .55) 0 .9px, transparent 1.3px),
+      radial-gradient(circle at 9px 170px, rgba(255, 255, 255, .4) 0 .9px, transparent 1.3px);
+  }
+  body::after {
+    z-index: -2; background-size: 610px 610px;
+    background-image:
+      radial-gradient(circle at 55px 512px, rgba(255, 255, 255, .6) 0 .9px, transparent 1.3px),
+      radial-gradient(circle at 140px 77px, #fff 0 1.4px, transparent 1.8px),
+      radial-gradient(circle at 290px 440px, rgba(255, 255, 255, .5) 0 .9px, transparent 1.3px),
+      radial-gradient(circle at 388px 188px, #9bbcf0 0 1px, transparent 1.3px),
+      radial-gradient(circle at 470px 560px, #fff 0 1.1px, transparent 1.4px),
+      radial-gradient(circle at 540px 300px, rgba(255, 255, 255, .45) 0 .9px, transparent 1.3px),
+      radial-gradient(circle at 598px 90px, rgba(255, 255, 255, .7) 0 .9px, transparent 1.3px),
+      radial-gradient(circle at 233px 250px, rgba(244, 184, 41, .8) 0 1px, transparent 1.3px);
+  }
+
+  /* ─── Shooting stars: a layer between the star fields and the windows. Each streak is a
+     thin line that fades to nothing at its tail, with a small square head; the script places
+     it, turns it to face its direction of travel and animates only translate, scale and
+     opacity. The layer is empty with reduced motion or when switched off in "About". ─── */
+  .vs-heavens { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; }
+  .vs-meteors { position: absolute; inset: 0; }
+
+  /* The real stars for the reader's place and hour (client/heavens.ts draws them), with the
+     ground a shade darker under the horizon and the compass along it. */
+  .vs-starfield { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .vs-ground { fill: rgba(3, 5, 11, .62); }
+  .vs-horizon { fill: none; stroke: #55648a; stroke-width: 1; }
+  .vs-compass { fill: #8a96ad; font: 600 10px/1 var(--f-mono); letter-spacing: .14em; text-anchor: middle; }
+
+  /* The moon, at its true place and phase, turned so its lit side faces the sun. */
+  .vs-sky-moon { position: absolute; top: 0; left: 0; color: transparent; filter: drop-shadow(0 0 14px rgba(243, 236, 214, .3)); }
+  .vs-sky-moon[hidden] { display: none; }
+  .vs-sky-moon svg { display: block; }
+  /* South of the equator the moon is seen the other way up, so the small moons flip. */
+  &[data-south] [data-moon-icon] svg { scale: -1 1; }
+
+  /* The figures people join the stars into. Their lines and names are hidden until the
+     pointer finds them (data-lit), or "Constellation lines" is ticked. */
+  .vs-fig line { stroke: #9bbcf0; stroke-width: 1; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: .85; transition: stroke-dashoffset 160ms ease-in; }
+  .vs-fig text { fill: #cfdcf5; font: 600 10px/1 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; text-anchor: middle; dominant-baseline: hanging; opacity: 0; transition: opacity 120ms ease-in; }
+  /* Found: the lines are drawn one after another, star to star, then the name appears. */
+  .vs-fig[data-lit] line, &[data-const-lines] .vs-fig line { stroke-dashoffset: 0; transition: stroke-dashoffset 280ms ease-out calc(min(var(--i), 9) * 55ms); }
+  .vs-fig[data-lit] text, &[data-const-lines] .vs-fig text { opacity: 1; transition: opacity 250ms ease-out 400ms; }
+  @media (prefers-reduced-motion: reduce) {
+    .vs-fig line, .vs-fig text, .vs-fig[data-lit] line, .vs-fig[data-lit] text, &[data-const-lines] .vs-fig :is(line, text) { transition: none; }
+  }
+  .vs-meteor {
+    position: absolute; left: 0; top: 0; width: var(--len, 8rem); height: 2px;
+    /* Pulled back by its own length, so the head (the right-hand end) is the point the script moves. */
+    margin: -1px 0 0 calc(-1 * var(--len, 8rem));
+    color: #fff; background: linear-gradient(to right, transparent, currentColor);
+    transform-origin: 100% 50%; opacity: 0;
+  }
+  .vs-meteor::after { content: ""; position: absolute; right: -1px; top: -1px; width: 4px; height: 4px; background: #fff; box-shadow: 0 0 8px 1px currentColor; }
+  .vs-meteor[data-bright] { height: 3px; margin-top: -1.5px; color: #f4b829; }
+  .vs-meteor[data-bright]::after { width: 5px; height: 5px; box-shadow: 0 0 12px 2px currentColor; }
+
+  body { min-height: 100dvh; padding: 0; background: none; font-size: 1rem; line-height: 1.5; display: flex; flex-direction: column; }
+  ::selection { background: var(--select); color: #fff; }
+
+  /* Words for a screen reader that the page does not show. */
+  .vs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .vs-skip { position: absolute; left: .5rem; top: -4rem; z-index: 80; padding: .5rem .75rem; background: var(--ink); color: var(--paper); font: 600 .8125rem/1 var(--f-mono); text-decoration: none; }
+  .vs-skip:focus { top: calc(var(--bar-h) + .5rem); }
+
+  /* ─── Menu bar ─── */
+  .vs-bar {
+    position: sticky; top: 0; z-index: 60; height: var(--bar-h);
+    display: flex; align-items: stretch; justify-content: space-between;
+    padding-inline: max(.25rem, env(safe-area-inset-left, 0px)) max(.25rem, env(safe-area-inset-right, 0px));
+    background: var(--menu-fill); color: var(--ink); border-bottom: var(--bar-line);
+    font: 500 .8125rem/1 var(--f-mono); letter-spacing: .01em;
+  }
+  .vs-bar nav, .vs-bar-end { display: flex; align-items: stretch; }
+  .vs-menu {
+    display: inline-flex; align-items: center; gap: .45rem; padding: 0 .7rem;
+    border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-decoration: none;
+    cursor: pointer; touch-action: manipulation;
+  }
+  .vs-menu svg { width: .875rem; height: .875rem; }
+  /* Touch: no menu-bar target narrower than a fingertip. */
+  @media (pointer: coarse) { .vs-menu { min-width: 2.75rem; justify-content: center; } }
+  .vs-menu[hidden] { display: none; }
+  .vs-menu-mark { font-weight: 600; }
+  .vs-menu[aria-expanded="true"] { background: var(--ink); color: var(--paper); }
+
+  /* The system menu: a short list of commands that drops from the star. */
+  .vs-menu-wrap { position: relative; display: flex; }
+  .vs-drop {
+    position: absolute; top: 100%; left: 0; z-index: 1; min-width: 13.5rem; margin: 1.5px 0 0; padding: .25rem 0; list-style: none;
+    background: var(--win-fill); border: var(--win-line); border-radius: var(--r-win); box-shadow: var(--win-shadow);
+  }
+  .vs-drop button {
+    display: flex; align-items: center; width: 100%; min-height: 2rem; padding: .3rem .9rem; border: 0; border-radius: 0;
+    background: none; color: var(--ink); font: 500 .8125rem/1.2 var(--f-mono); letter-spacing: .01em; text-align: start;
+    cursor: pointer; touch-action: manipulation;
+  }
+  .vs-drop button:active, .vs-drop button:focus-visible { background: var(--select); color: #fff; outline: 2px solid transparent; outline-offset: -2px; }
+  @media (hover: hover) and (pointer: fine) { .vs-drop button:hover { background: var(--select); color: #fff; } }
+  @media (pointer: coarse) { .vs-drop button { min-height: 2.75rem; } }
+  .vs-drop-rule { margin: .25rem 0; border-top: 1.5px dotted var(--ink-3); }
+
+  /* The moon in the menu bar opens "Tonight's sky"; beside it, a shower's name on its peak nights. */
+  .vs-moon { padding-inline: .6rem; }
+  /* The moon is drawn by a script; its place is kept so the bar does not move when it is. */
+  .vs-moon span { display: grid; width: 16px; height: 16px; }
+  .vs-moon svg { display: block; width: 16px; height: 16px; }
+  @media (max-width: 48rem) { .vs-sky-note { display: none; } }
+  .vs-menu[aria-current] { box-shadow: inset 0 -3px 0 var(--ink); }
+  .vs-menu:active, .vs-menu:focus-visible { background: var(--ink); color: var(--paper); outline: 2px solid transparent; outline-offset: -2px; }
+  /* Windows high contrast drops shadows and fills: the current page keeps a real line under it. */
+  @media (forced-colors: active) { .vs-menu[aria-current] { border-bottom: 3px solid; } }
+  @media (hover: hover) and (pointer: fine) { .vs-menu:hover { background: var(--ink); color: var(--paper); } }
+  .vs-clock { display: inline-flex; align-items: center; justify-content: flex-end; min-width: 9.5ch; padding-inline: .55rem .6rem; font-variant-numeric: tabular-nums; white-space: nowrap; user-select: none; }
+  /* Until the page's script fills the clock, it shows the time the script in the page's
+     head worked out before anything was drawn, so the bar is complete from the first frame. */
+  .vs-clock:empty::before { content: var(--clock, ""); }
+  /* A phone has no room for the clock, and it carries one already. */
+  @media (max-width: 30rem) {
+    .vs-clock { display: none; }
+    .vs-menu { padding-inline: .55rem; }
+    /* The star alone stands for the system menu (the button keeps its spoken name). */
+    .vs-menu-mark span { display: none; }
+    .vs-menu-mark { padding-inline: .7rem; }
+  }
+  .vs-bar #theme-toggle { width: 2.75rem; height: 100%; margin: 0; border-radius: 0; background: none; color: inherit; }
+  /* The toggle is hidden until its script runs. Here it keeps its place meanwhile. */
+  .vs-bar #theme-toggle[hidden] { display: block; visibility: hidden; }
+  .vs-bar #theme-toggle svg { width: 18px; height: 18px; }
+  .vs-bar #theme-toggle:focus-visible { outline-offset: -3px; }
+  @media (hover: hover) and (pointer: fine) { .vs-bar #theme-toggle:hover { background: var(--paper-2); color: inherit; } }
+
+  /* ─── Windows ─── */
+  .vs-win { position: relative; min-width: 0; background: var(--win-fill); color: var(--ink); border: var(--win-line); border-radius: var(--r-win); box-shadow: var(--win-shadow); }
+  .vs-titlebar {
+    display: flex; align-items: center; gap: .55rem; height: var(--title-h); padding-inline: .45rem;
+    background: var(--bar-fill); border-bottom: var(--seam);
+    box-shadow: var(--bevel);
+    user-select: none;
+  }
+  [data-shaded] > .vs-titlebar { border-bottom: 0; }
+  .vs-title { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 .75rem/1.2 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
+  .vs-title-file { letter-spacing: .01em; text-transform: none; }
+  /* The title sits between two runs of dots: a row of stars, where an old desktop drew stripes. */
+  .vs-dots { flex: 1 1 1rem; min-width: .5rem; height: 12px; background-image: radial-gradient(circle, var(--ink-3) 0 .9px, transparent 1.2px); background-size: 6px 6px; background-position: 0 0; opacity: .75; }
+  .vs-box {
+    position: relative; flex: none; display: grid; place-items: center; width: 16px; height: 16px; padding: 0;
+    border: var(--ctl-line); border-radius: var(--r-box); background: var(--paper); color: var(--ink);
+    box-shadow: var(--bevel);
+    cursor: pointer; touch-action: manipulation;
+  }
+  /* The box stays small to look at; this is what the pointer hits. */
+  .vs-box::after { content: ""; position: absolute; inset: -7px; }
+  @media (pointer: coarse) { .vs-box::after { inset: -14px; } }
+  .vs-box svg { width: 8px; height: 8px; fill: none; stroke: currentColor; stroke-width: 1.5; shape-rendering: crispEdges; }
+  .vs-box:active, .vs-box[aria-pressed="true"], .vs-box[aria-expanded="false"] { background: var(--ink); color: var(--paper); box-shadow: none; }
+  .vs-box:focus-visible { outline-offset: 2px; }
+  /* Two boxes side by side (close, then roll up) keep their hit areas apart. */
+  .vs-box + .vs-box { margin-inline-start: .875rem; }
+  @media (pointer: coarse) { .vs-box + .vs-box { margin-inline-start: 1.75rem; } }
+  form:has(> .vs-box) { display: contents; }
+  .vs-status {
+    display: flex; align-items: center; justify-content: space-between; gap: .25rem 1rem; flex-wrap: wrap;
+    min-height: var(--status-h); padding: .3rem .65rem; background: var(--bar-fill); border-top: var(--seam);
+    font: 500 .75rem/1.35 var(--f-mono); letter-spacing: .02em; color: var(--ink-2); font-variant-numeric: tabular-nums;
+  }
+  /* A link in a status bar is one line of small type; this is what a finger hits. */
+  .vs-status a { position: relative; color: inherit; }
+  .vs-status a::after { content: ""; position: absolute; inset: -13px 0; }
+  /* Rolled up: only the title bar is left. */
+  .vs-win [hidden] { display: none; }
+  .vs-draft { color: var(--draft); font-weight: 600; }
+  @media (min-width: 64rem) and (pointer: fine) {
+    [data-drag] > .vs-titlebar { cursor: grab; }
+    [data-dragging] > .vs-titlebar { cursor: grabbing; }
+    [data-dragging] { box-shadow: var(--win-lift); }
+  }
+
+  /* ─── The home desktop ─── */
+  .vs-desk { flex: 1; width: 100%; }
+  .vs-home { display: grid; gap: 2rem; max-width: 96rem; margin-inline: auto; padding: 1.25rem 1rem 2.5rem; }
+  .vs-windows { display: grid; gap: 1.75rem; align-items: start; min-width: 0; }
+  .vs-w-plate { width: min(100%, 19rem); }
+  @media (min-width: 64rem) {
+    .vs-home { grid-template-columns: minmax(0, 1fr) 5.5rem; column-gap: 1.75rem; padding: 2rem 1.5rem 3rem 2.25rem; }
+    .vs-windows { grid-template-columns: minmax(17rem, 21.5rem) minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 2rem 2.25rem; }
+    .vs-w-readme { grid-area: 1 / 1; }
+    .vs-w-posts { grid-area: 1 / 2 / span 3 / 3; }
+    .vs-w-plate { grid-area: 2 / 1; margin-inline-start: 2rem; }
+    .vs-w-ring { grid-area: 3 / 1; }
+  }
+
+  .vs-readme { padding: 1.4rem 1.35rem 1.5rem; }
+  .vs-readme h1 { margin: 0 0 .85rem; font: 600 clamp(1.7rem, 1.25rem + 1.3vw, 2.25rem)/1.1 var(--f-display); font-optical-sizing: auto; letter-spacing: -.018em; text-wrap: balance; }
+  .vs-readme h1 span { color: var(--accent); }
+  .vs-readme p { margin: 0; font-size: 1rem; line-height: 1.55; color: var(--ink-2); text-wrap: pretty; }
+
+  .vs-plate { margin: 0; padding: .9rem; }
+  .vs-plate a { display: block; }
+  .vs-plate img { display: block; width: 100%; height: auto; border: var(--inset-line); border-radius: var(--r-in); }
+  .vs-plate a:focus-visible { outline-offset: 3px; }
+
+  /* The webring's links are small to look at; this is what a finger hits. */
+  .webring a { position: relative; }
+  .webring a::after { content: ""; position: absolute; inset: -12px 0; }
+  .vs-w-ring .webring { grid-template-columns: 52px minmax(0, 1fr); column-gap: .9rem; margin: 0; padding: .9rem 1rem 1rem; }
+  .vs-w-ring .webring-what { grid-column: 2; margin-top: 0; }
+  .vs-w-ring .webring-steps { grid-column: 2; grid-row: 3; margin-top: .35rem; flex-wrap: wrap; }
+
+  /* The post list: a file window. The columns are one grid shared by the header strip
+     and every row, so dates and lengths line up down the window. */
+  .vs-empty { margin: 0; padding: 1.5rem 1.25rem; color: var(--ink-2); }
+  .vs-files { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .vs-files-head, .vs-files ol, .vs-files li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; }
+  .vs-files ol { list-style: none; margin: 0; padding: 0; }
+  .vs-files-head {
+    position: sticky; top: var(--bar-h); z-index: 2; background: var(--paper-2); border-bottom: var(--seam);
+    font: 600 .75rem/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2);
+  }
+  .vs-files-head span { padding: .55rem .9rem; }
+  .vs-files-head span + span { border-inline-start: 1px solid var(--rule); }
+  .vs-files li { position: relative; align-items: start; border-bottom: 1px solid var(--rule); }
+  .vs-files li:last-child { border-bottom: 0; }
+  .vs-files li > * { padding: .85rem .9rem; }
+  .vs-file-name { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: .2rem .75rem; }
+  .vs-file-name .dot { margin-top: .32rem; }
+  .vs-file-name a { font: 600 1.125rem/1.3 var(--f-body); letter-spacing: -.008em; color: var(--ink); text-decoration: none; text-wrap: balance; }
+  /* The whole row opens the post, as a row in a file list would. */
+  .vs-file-name a::after { content: ""; position: absolute; inset: 0; }
+  .vs-file-name a:focus-visible { outline: none; }
+  .vs-files li:has(.vs-file-name a:focus-visible) { outline: var(--focus-ring); outline-offset: -2px; }
+  .vs-file-name p { grid-column: 2; margin: 0; font-size: .9375rem; line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
+  .vs-file-date, .vs-file-len { font: 500 .75rem/1.5 var(--f-mono); letter-spacing: .02em; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .vs-files li > .vs-file-date, .vs-files li > .vs-file-len { padding-top: 1.05rem; }
+  .vs-file-len b { display: block; }
+  .vs-files .vs-file-len, .vs-files .vs-file-tags { display: none; }
+  .vs-files li > .vs-file-tags { position: relative; z-index: 1; align-content: start; padding-top: .95rem; }
+  .vs-files li:active { background: color-mix(in srgb, var(--cobalt) 26%, var(--paper)); }
+  @media (hover: hover) and (pointer: fine) {
+    .vs-files li:hover { background: color-mix(in srgb, var(--cobalt) 26%, var(--paper)); }
+  }
+  @media (min-width: 36rem) {
+    .vs-files { grid-template-columns: minmax(0, 1fr) auto auto; }
+    .vs-files .vs-file-len { display: block; }
+  }
+  @media (min-width: 84rem) {
+    .vs-files { grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 17rem); }
+    .vs-files .vs-file-tags { display: flex; }
+    .vs-files-head .vs-file-tags { display: block; }
+  }
+
+  /* On a wide, tall screen the file window fits the screen and its list scrolls inside it,
+     as a window's contents would, so the other windows stay beside it. */
+  @media (min-width: 64rem) and (min-height: 38rem) {
+    .vs-w-posts > .vs-win-body { max-height: calc(100dvh - var(--bar-h) - var(--title-h) - var(--status-h) - 7rem); overflow-y: auto; }
+    .vs-w-posts .vs-files-head { top: 0; }
+    .vs-w-posts > .vs-win-body { scroll-padding-top: 2.25rem; }
+  }
+
+  /* ─── Tags: the desk without the icons. The windows sit as they do at home: a short one
+     that says where you are, the file list beside it, the smaller ones under the first. ─── */
+  .vs-shelf { max-width: 96rem; margin-inline: auto; padding: 1.25rem 1rem 2.5rem; }
+  @media (min-width: 64rem) {
+    .vs-shelf { padding: 2rem 2.25rem 3rem; }
+    .vs-w-tags, .vs-shelf-top .vs-w-ring { grid-area: 2 / 1; }
+  }
+  /* A tag is an identifier, so its name is set in mono, as the tag pills are. */
+  .vs-readme .vs-tag-name { font: 600 1.5rem/1.2 var(--f-mono); letter-spacing: 0; overflow-wrap: anywhere; text-wrap: wrap; }
+  /* Every tag as a pill with its number of posts; the one being shown is filled. The rows
+     sit far enough apart that the pills' hit areas do not meet. */
+  .vs-tagcloud { display: flex; flex-wrap: wrap; gap: 1.25rem .6rem; margin: 0; padding: 1rem 1rem 1.1rem; list-style: none; }
+  .vs-tagcloud .tag span { margin-inline-start: .35em; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .vs-tagcloud .tag[aria-current] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+  .vs-tagcloud .tag[aria-current] span { color: inherit; }
+  /* The list of tags is a file list whose rows are folders: the name in mono, and under
+     it the newest posts inside. */
+  .vs-folders .vs-file-name { grid-template-columns: minmax(0, 1fr); }
+  .vs-folders .vs-file-name a { font: 600 1rem/1.4 var(--f-mono); letter-spacing: 0; }
+  .vs-folders .vs-file-name p { grid-column: 1; }
+  /* On a phone the titles are cut to two lines, so the list stays a list; the tag's own
+     page has them all. */
+  @media (max-width: 40rem) {
+    .vs-folders .vs-file-name p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  }
+
+  /* Desktop icons: a row under the windows on a narrow screen, a column down the right edge
+     on a wide one. */
+  .vs-icons { display: flex; flex-wrap: wrap; align-content: start; gap: .5rem; list-style: none; margin: 0; padding: 0; }
+  @media (min-width: 64rem) { .vs-icons { flex-direction: column; align-items: center; gap: 1rem; padding-top: .25rem; } }
+  .vs-icon { display: grid; justify-items: center; gap: .4rem; width: 5.5rem; padding: .4rem .25rem; border: 0; border-radius: 0; background: none; color: var(--ink); font: 500 .75rem/1.25 var(--f-mono); letter-spacing: .02em; text-align: center; text-decoration: none; cursor: pointer; touch-action: manipulation; }
+  .vs-icon svg { width: 40px; height: 40px; overflow: visible; }
+  .vs-icon span { padding: .12rem .4rem; }
+  .vs-icon:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+  .vs-icon:active span, .vs-icon:focus-visible span { background: var(--select); color: #fff; }
+  @media (hover: hover) and (pointer: fine) { .vs-icon:hover span { background: var(--select); color: #fff; } }
+
+  /* ─── A post: the reader window ─── */
+  .vs-post { display: grid; gap: 2rem; max-width: 86rem; margin-inline: auto; padding: 1rem .75rem 2.5rem; }
+  .vs-post .vs-w-ring { width: min(100%, 30rem); }
+  .vs-reader > .vs-status { position: sticky; bottom: 0; z-index: 20; }
+  .vs-reader-body { display: grid; grid-template-columns: minmax(0, 1fr); }
+
+  .vs-side { background: color-mix(in srgb, var(--paper-2) 55%, var(--paper)); border-bottom: var(--seam); }
+  .vs-side-in { display: grid; gap: 1.1rem; padding: 1rem 1rem 1.1rem; }
+  .vs-pane-h { margin: 0 0 .55rem; font: 600 .75rem/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+  .vs-info dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .35rem .9rem; margin: 0; font: 500 .75rem/1.5 var(--f-mono); letter-spacing: .01em; }
+  .vs-info dt { color: var(--ink-3); }
+  .vs-info dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  /* Tags get the pane's full width: the label on one line, the pills under it. */
+  .vs-info dt:has(+ dd.tags), .vs-info dd.tags { grid-column: 1 / -1; }
+  .vs-info dd.tags { gap: .35rem; margin-top: -.1rem; }
+  /* The post's type signature: the label on one line, the signature in a slip under it. */
+  .vs-info dt:has(+ dd.vs-sig), .vs-info dd.vs-sig { grid-column: 1 / -1; }
+  .vs-info dd.vs-sig { margin-top: -.1rem; padding: .45rem .55rem; border: 1px solid var(--rule); background: var(--paper); overflow-wrap: break-word; }
+  .vs-sig code { padding: 0; border-radius: 0; background: none; font: inherit; color: var(--ink-2); }
+  .vs-sig b { font-weight: 600; color: var(--ink); }
+
+  /* Likes as stars: a patch of night sky with one star for each like (client/stars.ts). */
+  .vs-stars[hidden] { display: none; }
+  .vs-stars-plate {
+    position: relative; height: 5.25rem; overflow: hidden; border: var(--inset-line); border-radius: var(--r-in);
+    background: radial-gradient(16rem 7rem at 92% -25%, rgba(47, 85, 212, .5), transparent 65%), #070b17;
+  }
+  .vs-stars-plate i { position: absolute; margin: -1px 0 0 -1px; border-radius: 50%; }
+  /* The reader's own star: four points, in the site's mustard. */
+  .vs-stars-plate i[data-mine] {
+    width: 13px; height: 13px; margin: -6px 0 0 -6px; border-radius: 0; background: #f4b829;
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  }
+  .vs-stars-plate i[data-new] { animation: vs-star-in 420ms cubic-bezier(.32, .72, 0, 1) both; }
+  /* Room for two lines from the start: the caption is written when the count arrives. */
+  .vs-stars-count { margin: .5rem 0 0; min-height: 2.9em; min-height: 2lh; font: 500 .75rem/1.45 var(--f-mono); letter-spacing: .01em; color: var(--ink-2); text-wrap: pretty; }
+  @media (prefers-reduced-motion: reduce) { .vs-stars-plate i[data-new] { animation: none; } }
+  /* The site's like button, worded and drawn as a star here. The heart is hidden, not
+     removed: LikeButton.astro is untouched. */
+  .like svg { display: none; }
+  .like::before {
+    content: ""; flex: none; width: 15px; height: 15px; background: var(--ink-3); transition: background-color 150ms ease-out;
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  }
+  .like[aria-pressed="true"]::before { background: var(--mustard); }
+  /* The words come before the tally: "Add a star 7", not "7 Add a star". */
+  .like [data-like-count] { order: 1; }
+  @media (prefers-reduced-motion: reduce) { .like::before { transition: none; } }
+
+  .vs-toc { display: none; }
+  .vs-toc ol, .vs-toc-mobile ol { list-style: none; margin: 0; padding: 0; }
+  .vs-toc a { display: block; padding: .4rem .6rem; font-size: .875rem; line-height: 1.35; color: var(--ink-2); text-decoration: none; text-wrap: pretty; }
+  @media (pointer: coarse) { .vs-toc a { display: flex; align-items: center; min-height: 2.75rem; } }
+  .vs-toc a[data-active] { color: var(--ink); background: color-mix(in srgb, var(--cobalt) 26%, var(--paper)); }
+  /* The section being read is the selected row. */
+  .vs-toc a[aria-current] { background: var(--ink); color: var(--paper); }
+  .vs-toc a:focus-visible { outline-offset: -2px; }
+  @media (hover: hover) and (pointer: fine) { .vs-toc a:not([aria-current]):hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; } }
+  /* The outline as a constellation: a strip beside the list with a star for each section,
+     joined by lines (client/outline.ts draws it). Read sections are lit, their lines solid. */
+  .vs-toc { position: relative; }
+  .vs-toc ol { padding-left: 2.1rem; }
+  .vs-toc-sky { position: absolute; overflow: visible; pointer-events: none; }
+  .vs-toc-sky line { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 3; }
+  .vs-toc-sky line[data-lit] { stroke: var(--ink); stroke-dasharray: none; }
+  .vs-toc-sky path {
+    fill: var(--ink-3); stroke: none; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; scale: .4;
+    transition: scale 200ms ease-out, fill 200ms ease-out;
+  }
+  .vs-toc-sky path[data-state="read"] { fill: var(--mustard); stroke: var(--ink); stroke-width: 1.2; scale: .78; }
+  .vs-toc-sky path[data-state="here"] { fill: var(--mustard); stroke: var(--ink); stroke-width: 1.2; scale: 1.15; }
+  @media (prefers-reduced-motion: reduce) { .vs-toc-sky path { transition: none; } }
+
+  .vs-toc-mobile { border: var(--ctl-line); border-radius: var(--r-ctl); background: var(--paper); }
+  .vs-toc-mobile summary { display: flex; align-items: center; min-height: 2.75rem; padding-inline: .85rem; font: 600 .75rem/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+  .vs-toc-mobile ol { padding: 0 .85rem .6rem; }
+  .vs-toc-mobile a { display: block; padding-block: .75rem; font-size: .9375rem; line-height: 1.35; color: var(--ink); }
+
+  .vs-doc { min-width: 0; padding: 2rem 1.1rem 3rem; }
+  .vs-doc-in { max-width: 46rem; margin-inline: auto; }
+  .vs-doc-head h1 { margin: 0 0 1rem; font: 600 clamp(2rem, 1.35rem + 2.3vw, 3.25rem)/1.08 var(--f-display); font-optical-sizing: auto; letter-spacing: -.02em; text-wrap: balance; }
+  .vs-lede { margin: 0 0 2.25rem; padding-bottom: 2rem; border-bottom: var(--seam); font-size: clamp(1.1875rem, 1.05rem + .5vw, 1.4375rem); line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
+
+  .vs-progress { display: inline-flex; align-items: center; gap: .75rem; min-width: 0; }
+  [data-toc-status] { min-width: 12ch; }
+  /* A segmented meter, filled by --read (client/reader.ts sets it as the page scrolls). */
+  .vs-meter { flex: none; width: clamp(5rem, 18vw, 14rem); height: 10px; padding: 1.5px; border: var(--ctl-line); background: var(--paper); }
+  .vs-meter i { display: block; height: 100%; width: calc(var(--read, 0) * 100%); background: repeating-linear-gradient(90deg, var(--ink) 0 5px, transparent 5px 7px); }
+
+  @media (min-width: 64rem) {
+    .vs-post { padding: 1.75rem 1.5rem 3rem; }
+    .vs-reader > .vs-titlebar { position: sticky; top: var(--bar-h); z-index: 20; }
+    .vs-reader-body { grid-template-columns: 16.5rem minmax(0, 1fr); }
+    .vs-side { border-bottom: 0; border-inline-end: var(--seam); }
+    .vs-side-in {
+      position: sticky; top: calc(var(--bar-h) + var(--title-h)); gap: 1.6rem; padding: 1.2rem 1rem 1.5rem;
+      max-height: calc(100dvh - var(--bar-h) - var(--title-h) - var(--status-h)); overflow-y: auto; overscroll-behavior: contain;
+    }
+    .vs-toc { display: block; }
+    .vs-toc ol { margin-inline: -.6rem; }
+    .vs-toc-mobile { display: none; }
+    .vs-doc { padding: 3rem clamp(2rem, 4vw, 4rem) 4rem; }
+  }
+
+  /* ─── The document ─── */
+  .vs-doc .prose { font-size: clamp(1.125rem, 1rem + .3vw, 1.25rem); }
+  .prose :is(h2, h3) { scroll-margin-top: 0; }
+  pre.astro-code, .prose table, .prose img, .prose > .katex, .prose li > .katex, .figure iframe, .post-nav { border-radius: var(--r-in); }
+  /* Square looks only: the rounded ones leave a table's corner cells as global.css draws them. */
+  &:not([data-style="soft"], [data-style="glass"]) .prose :is(th, td) { border-radius: 0 !important; }
+  /* Headers may wrap, so a four-column table fits the text column. */
+  .prose th { white-space: normal; vertical-align: bottom; }
+  .prose td { font-variant-numeric: tabular-nums; }
+  /* A table wider than the text scrolls inside this box (client/reader.ts puts it there),
+     which can take focus only when it really scrolls. It leaves room for the table's cast
+     shadow without moving its right edge. */
+  .table-wrap { max-width: calc(100% + 5px); overflow-x: auto; margin: 1.75rem -5px 1.75rem 0; padding: 0 5px 5px 0; }
+  .table-wrap > table { margin: 0; }
+  .table-wrap:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+
+  /* Larger text (the box at the right of the reader's title bar): the document is set a
+     step up and its column widens with it, so the line length stays about the same. */
+  &[data-zoom] .vs-doc-in { max-width: 50rem; }
+  &[data-zoom] .vs-doc .prose { font-size: var(--fs-4); }
+  &[data-zoom] .vs-lede { font-size: 1.625rem; }
+  @media (max-width: 63.99rem) { .vs-box-zoom { display: none; } }
+
+  /* ─── Footer line, on the sky ─── */
+  .vs-foot { width: 100%; max-width: 96rem; margin-inline: auto; padding: 0 1rem calc(1.5rem + env(safe-area-inset-bottom)); }
+  .vs-colophon { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.1rem; margin: 0; font: 500 .75rem/1.5 var(--f-mono); letter-spacing: .04em; color: var(--ink-3); }
+  .vs-colophon a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--ink-2); }
+  @media (hover: hover) and (pointer: fine) { .vs-colophon a:hover { color: var(--ink); } }
+  @media (min-width: 64rem) { .vs-foot { padding-inline: 2.25rem; } }
+
+  /* ─── About ─── */
+  .vs-about { width: min(27rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: 0; overflow: auto; border: var(--win-line); border-radius: var(--r-win); background: var(--win-fill); color: var(--ink); box-shadow: var(--win-shadow); }
+  .vs-about::backdrop { background: rgba(7, 11, 23, .6); }
+  /* A window taller than the screen scrolls; its title bar and close box stay in reach. */
+  .vs-about > .vs-titlebar { position: sticky; top: 0; z-index: 1; }
+  .vs-about:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+  .vs-about-body { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: 1rem 1.1rem; padding: 1.25rem 1.25rem 1.1rem; }
+  .vs-about-mark svg { display: block; width: 2.5rem; height: 2.5rem; color: var(--mustard); stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: miter; }
+  .vs-about-body p { margin: 0 0 .7rem; font-size: .9375rem; line-height: 1.5; text-wrap: pretty; }
+  .vs-about-body p:last-child { margin-bottom: 0; }
+  .vs-about-name { font: 600 1.375rem/1.15 var(--f-display); letter-spacing: -.01em; }
+  .vs-about-body .vs-about-name { margin-bottom: .25rem; font-size: 1.375rem; }
+  .vs-about-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; }
+  /* A tick box in the old style: a square that fills with a cross. */
+  .vs-check { display: inline-flex; align-items: center; gap: .6rem; min-height: 2rem; font: 500 .8125rem/1.2 var(--f-mono); letter-spacing: .02em; cursor: pointer; touch-action: manipulation; }
+  .vs-check input { appearance: none; flex: none; width: 1rem; height: 1rem; margin: 0; border: var(--ctl-line); border-radius: var(--r-box); background: var(--paper); cursor: inherit; }
+  .vs-check input:checked {
+    background:
+      linear-gradient(45deg, transparent calc(50% - .75px), var(--ink) calc(50% - .75px) calc(50% + .75px), transparent calc(50% + .75px)),
+      linear-gradient(-45deg, transparent calc(50% - .75px), var(--ink) calc(50% - .75px) calc(50% + .75px), transparent calc(50% + .75px)),
+      var(--paper);
+  }
+  .vs-check:has(input:disabled) { color: var(--ink-3); cursor: default; }
+  .vs-check input:disabled { border-color: var(--ink-3); }
+  @media (pointer: coarse) { .vs-check { min-height: 2.75rem; } }
+  .vs-about-body .vs-check-note { margin-top: .15rem; color: var(--ink-3); font-size: .8125rem; }
+  .vs-btn {
+    min-width: 5.5rem; min-height: 2.25rem; padding: .4rem 1.1rem; border: var(--ctl-line); border-radius: var(--r-ctl);
+    background: var(--paper-2); color: var(--ink); font: 600 .8125rem/1.2 var(--f-mono); letter-spacing: .04em;
+    box-shadow: var(--btn-shade);
+    cursor: pointer; touch-action: manipulation;
+  }
+  .vs-btn:active { translate: var(--btn-move); box-shadow: var(--btn-down); }
+  @media (pointer: coarse) { .vs-btn { min-height: 2.75rem; } }
+  a.vs-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+  .vs-btn-main { background: var(--ink); color: var(--paper); }
+  .vs-about-actions { gap: .6rem; }
+  .vs-checks { display: grid; justify-items: start; }
+
+  /* ─── The list of keys ─── */
+  .vs-keys { grid-template-columns: minmax(0, 1fr); }
+  .vs-keys dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .55rem 1rem; align-items: baseline; margin: 0; }
+  .vs-keys dt { white-space: nowrap; }
+  .vs-keys dd { margin: 0; font-size: .9375rem; line-height: 1.4; text-wrap: pretty; }
+  .vs-keys kbd {
+    display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.6rem; padding: 0 .4rem;
+    border: var(--ctl-line); border-radius: var(--r-box); background: var(--paper-2); box-shadow: var(--key-shade);
+    font: 600 .75rem/1 var(--f-mono); letter-spacing: .02em;
+  }
+
+  /* ─── Tonight's sky ─── */
+  .vs-tonight-moon { color: var(--ink); }
+  .vs-tonight-moon svg { display: block; width: 2.5rem; height: 2.5rem; }
+  .vs-tonight dl { display: grid; margin: .5rem 0 0; }
+  .vs-tonight dt { margin-top: .6rem; font: 600 .75rem/1.4 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+  .vs-tonight dd { margin: 0; font-size: .9375rem; line-height: 1.5; text-wrap: pretty; }
+  dialog.vs-about:has(.vs-tonight) { width: min(31rem, calc(100vw - 2rem)); }
+  .vs-tonight .vs-line { display: block; }
+  .vs-tonight .vs-line:empty, .vs-check-note:empty { display: none; }
+  .vs-tonight .vs-line + .vs-line { margin-top: .4rem; }
+  .vs-tonight .vs-dim { color: var(--ink-2); font-size: .875rem; }
+  /* Where the sky is seen from: three choices, one at a time. */
+  .vs-place { display: grid; justify-items: start; min-width: 0; margin: 1rem 0 0; padding: 0; border: 0; }
+  .vs-place legend { padding: 0; font: 600 .75rem/1.4 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+  .vs-place .vs-check { align-items: start; padding-block: .3rem; line-height: 1.35; }
+  .vs-place .vs-check input { margin-top: .05rem; }
+  .vs-check input[type="radio"] { border-radius: 50%; }
+  .vs-check input[type="radio"]:checked { background: radial-gradient(circle, var(--ink) 0 38%, var(--paper) 42%); }
+  .vs-btn-turn { display: inline-grid; place-items: center; min-width: 2.25rem; padding-inline: .5rem; }
+  @media (pointer: coarse) { .vs-btn-turn { min-width: 2.75rem; } }
+  .vs-btn-turn svg { width: 9px; height: 9px; fill: currentColor; }
+
+  /* ─── Windows that float over the desktop: the terminal and the telescope ─── */
+  dialog.vs-float {
+    position: fixed; inset: calc(var(--bar-h) + 2.5rem) 0 auto; z-index: 41; margin: 0 auto; padding: 0;
+    width: min(40rem, calc(100vw - 1.5rem)); max-width: none; max-height: none; overflow: visible;
+  }
+  /* A window that has focus itself (not a control inside it) shows which one is in front. */
+  dialog.vs-float:focus-visible { outline: 2px solid var(--mustard); outline-offset: 2px; box-shadow: var(--win-shadow), 0 0 0 6px var(--ink); }
+  /* Each new window opens a step down and right of the last (client/windows.ts counts them). */
+  @media (min-width: 64rem) and (pointer: fine) {
+    dialog.vs-float { translate: calc(var(--cascade, 0) * 1.75rem) calc(var(--cascade, 0) * 1.75rem); }
+  }
+  .vs-float > .vs-win-body { max-height: calc(100dvh - var(--bar-h) - var(--title-h) - var(--status-h) - 5rem); overflow: auto; }
+
+  /* The terminal is night-coloured in both themes. */
+  .vs-float > .vs-term-body {
+    display: flex; flex-direction: column; height: min(22rem, calc(100dvh - var(--bar-h) - var(--title-h) - 6rem)); overflow: hidden;
+    padding: .7rem .85rem .75rem; background: #0b1020; color: #d7e0f2; font: 500 .8125rem/1.6 var(--f-mono);
+  }
+  .vs-term-out { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .vs-term-out:focus-visible { outline: 2px solid #f4b829; outline-offset: 2px; }
+  .vs-term-out p { margin: 0; }
+  .vs-term-out [data-kind="cmd"] { margin-top: .35rem; color: #f4b829; }
+  .vs-term-out [data-kind="err"] { color: #ff9d8a; }
+  .vs-term-out [data-kind="dim"], .vs-term-dim { color: #8a96ad; }
+  .vs-term-key { color: #9bbcf0; }
+  .vs-term-out a { color: #fff; text-underline-offset: 3px; }
+  @media (pointer: coarse) { .vs-term-out a { display: inline-block; padding-block: .6rem; } }
+  .vs-term-out a:focus-visible { outline: 2px solid #f4b829; outline-offset: 2px; }
+  .vs-term-line { display: flex; align-items: center; gap: .6rem; margin-top: .5rem; }
+  .vs-term-line label { flex: none; color: #f4b829; }
+  .vs-term-line input {
+    flex: 1; min-width: 0; padding: .15rem 0; border: 0; border-bottom: 1.5px solid transparent; border-radius: 0;
+    background: none; color: #fff; font: inherit; caret-color: #f4b829; outline: none;
+  }
+  .vs-term-line input:focus-visible { border-bottom-color: #58688a; }
+  /* 16px on a phone, so the page does not zoom when the command line is tapped. */
+  @media (pointer: coarse) { .vs-term-line input { min-height: 2.75rem; font-size: 1rem; } }
+
+  dialog.vs-scope { width: min(46rem, calc(100vw - 1.5rem)); }
+  .vs-scope iframe { display: block; width: 100%; height: min(640px, calc(100dvh - var(--bar-h) - var(--title-h) - var(--status-h) - 6rem)); border: 0; background: #f2efe7; }
+  /* The figure stacks its controls on a phone and needs the height; the window's body scrolls. */
+  @media (max-width: 600px) { .vs-scope iframe { height: 760px; } }
+
+  /* ─── "Show the sky": the windows step aside ─── */
+  &[data-gaze] .vs-desk, &[data-gaze] .vs-foot { visibility: hidden; }
+  .vs-gaze {
+    position: fixed; top: calc(var(--bar-h) + 1rem); left: 50%; translate: -50% 0; z-index: 30;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .6rem .9rem;
+    width: max-content; max-width: calc(100vw - 2rem); padding: .55rem .6rem .55rem .9rem;
+    border: 1.5px solid var(--rule); border-radius: var(--r-win); background: rgba(7, 11, 23, .85); font: 500 .8125rem/1.4 var(--f-mono);
+  }
+  .vs-gaze[hidden] { display: none; }
+  .vs-gaze p { margin: 0; color: var(--ink-2); }
+
+  /* ─── Meteor Watch: the game, played on the sky. Everything else steps aside. ─── */
+  &[data-play] .vs-desk, &[data-play] .vs-foot, &[data-play] .vs-bar { visibility: hidden; }
+  &[data-play] .vs-skip, &[data-play] .vs-gaze { display: none; }
+  &[data-play] { overflow: hidden; }
+  .vs-game { position: fixed; inset: 0; z-index: 60; outline: 0; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+  .vs-game[hidden] { display: none; }
+  .vs-game canvas { display: block; width: 100%; height: 100%; }
+  .vs-game-hud {
+    position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: .5rem 1.25rem;
+    min-height: var(--bar-h); padding: .3rem max(.75rem, env(safe-area-inset-right)) .3rem max(.9rem, env(safe-area-inset-left));
+    border-bottom: 1.5px solid var(--rule); background: rgba(7, 11, 23, .85);
+    font: 600 .8125rem/1.3 var(--f-mono); color: var(--ink-2); cursor: default;
+  }
+  .vs-game-hud p { margin: 0; white-space: nowrap; }
+  .vs-game-hud b { display: inline-block; min-width: 4ch; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .vs-game-shields { color: var(--accent); letter-spacing: .2em; }
+  .vs-game-target { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: end; }
+  .vs-game-hud .vs-btn { min-height: 1.75rem; padding-block: .15rem; }
+  @media (pointer: coarse) { .vs-game-hud .vs-btn { min-height: 2.75rem; } }
+  @media (max-width: 34rem) {
+    .vs-game-hud { flex-wrap: wrap; }
+    .vs-game-target { order: 1; flex-basis: 100%; text-align: start; }
+    .vs-game-hud .vs-btn { margin-inline-start: auto; }
+  }
+  .vs-game-banner {
+    position: absolute; top: 5.5rem; left: 50%; translate: -50% 0; width: max-content; max-width: calc(100vw - 2rem); margin: 0;
+    padding: .4rem .8rem; border: 1.5px solid var(--rule); border-radius: var(--r-ctl); background: rgba(7, 11, 23, .85);
+    font: 600 .8125rem/1.4 var(--f-mono); color: var(--ink); text-align: center; text-wrap: balance;
+    opacity: 0; pointer-events: none; transition: opacity 220ms ease-in;
+  }
+  .vs-game-banner[data-on] { opacity: 1; transition: opacity 160ms ease-out; }
+  @media (prefers-reduced-motion: reduce) { .vs-game-banner, .vs-game-banner[data-on] { transition: none; } }
+  .vs-game-paused {
+    position: absolute; top: 50%; left: 50%; translate: -50% -50%; display: grid; gap: .6rem; justify-items: stretch;
+    min-width: 13rem; padding: 1.1rem 1.25rem 1.25rem; border: 1.5px solid var(--rule); border-radius: var(--r-win); background: rgba(7, 11, 23, .94);
+    box-shadow: var(--pane-shadow); text-align: center; cursor: default;
+  }
+  .vs-game-paused[hidden] { display: none; }
+  .vs-game-paused p { margin: 0 0 .3rem; font: 600 1.25rem/1.2 var(--f-display, var(--f-mono)); color: var(--ink); }
+  /* Touch: two buttons under each thumb. */
+  .vs-game-pad { display: none; }
+  @media (pointer: coarse) {
+    .vs-game-pad {
+      position: absolute; inset: auto 0 0; display: flex; justify-content: space-between;
+      padding: 0 max(1rem, env(safe-area-inset-right)) max(1.25rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+      pointer-events: none;
+    }
+    .vs-game-pad div { display: flex; gap: .75rem; }
+    .vs-game-pad button {
+      display: grid; place-items: center; width: 4rem; height: 4rem; padding: 0; border: 1.5px solid #55648a; border-radius: 50%;
+      background: rgba(18, 26, 45, .72); color: #e8edf6; pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent;
+    }
+    .vs-game-pad button:active { background: rgba(47, 85, 212, .8); }
+    .vs-game-pad svg { width: 1.1rem; height: 1.1rem; fill: currentColor; }
+  }
+  /* Lines the game has charted stay drawn; a finished figure shows its name. */
+  .vs-fig line[data-on] { stroke: #f4b829; stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset 260ms ease-out; }
+  .vs-fig[data-charted] text { fill: #f4b829; opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .vs-fig line[data-on] { transition: none; } }
+
+  /* The game's two windows: how to play, and the score. */
+  .vs-play { gap: .9rem; }
+  .vs-play > p { margin: 0; }
+  .vs-scores h3 { margin: 0 0 .35rem; font: 600 .75rem/1.4 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+  .vs-scores ol { display: grid; margin: 0; padding: 0; list-style: none; counter-reset: place; font: 500 .875rem/1.3 var(--f-mono); }
+  .vs-scores ol[hidden] { display: none; }
+  .vs-scores li { display: grid; grid-template-columns: 2.2ch minmax(0, 1fr) auto; gap: .75rem; padding: .28rem .4rem; counter-increment: place; }
+  .vs-scores li::before { content: counter(place); color: var(--ink-3); text-align: end; font-variant-numeric: tabular-nums; }
+  .vs-scores li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vs-scores li b { font-variant-numeric: tabular-nums; }
+  .vs-scores li[data-mine] { background: var(--select); color: #fff; }
+  .vs-scores li[data-mine]::before { color: inherit; }
+  .vs-over-score { display: flex; align-items: baseline; gap: .75rem; margin: 0 0 .35rem; }
+  .vs-over-score span { font: 600 .75rem/1.4 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+  .vs-over-score b { font: 700 2rem/1 var(--f-mono); font-variant-numeric: tabular-nums; }
+  .vs-over p:last-child { margin: 0; }
+  .vs-over-form { display: grid; gap: .35rem; }
+  .vs-over-form[hidden] { display: none; }
+  .vs-over-form label { font-size: .9375rem; }
+  .vs-over-form div { display: flex; gap: .5rem; }
+  .vs-over-form input {
+    flex: 1; min-width: 0; min-height: 2.25rem; padding: .3rem .55rem; border: var(--ctl-line); border-radius: var(--r-ctl);
+    background: var(--paper); color: var(--ink); font: 500 1rem/1.3 var(--f-mono);
+  }
+  .vs-play .vs-about-actions { align-items: center; }
+  .vs-play .vs-about-actions form { display: contents; }
+
+  /* ─── The screensaver ─── */
+  .vs-saver { position: fixed; inset: 0; z-index: 200; background: #04060d; opacity: 0; cursor: none; transition: opacity 200ms ease-in; }
+  .vs-saver[hidden] { display: none; }
+  .vs-saver[data-on] { opacity: 1; transition: opacity 600ms ease-out; }
+  .vs-saver canvas { display: block; width: 100%; height: 100%; }
+  .vs-saver p { position: absolute; inset: auto 0 2rem; margin: 0; text-align: center; font: 500 .75rem/1.4 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: rgba(232, 237, 246, .6); }
+  @media (prefers-reduced-motion: reduce) { .vs-saver, .vs-saver[data-on] { transition: none; } }
+
+  /* ─── The system-error page ─── */
+  .vs-lost { display: grid; place-items: center; min-height: calc(100dvh - var(--bar-h) - 12rem); padding: 2rem 1rem; }
+  .vs-alert { width: min(34rem, 100%); }
+  .vs-alert-body { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 1rem 1.2rem; padding: 1.5rem 1.4rem 1.25rem; }
+  .vs-alert-mark svg { display: block; width: 3rem; height: 3rem; color: var(--ink); }
+  .vs-alert h1 { margin: 0 0 .6rem; font: 600 1.5rem/1.15 var(--f-display); letter-spacing: -.01em; text-wrap: balance; }
+  .vs-alert p { margin: 0 0 .6rem; line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
+  .vs-alert .vs-alert-id { margin-bottom: 0; font-size: .75rem; color: var(--ink-3); overflow-wrap: anywhere; }
+}
+
+/* A new star arriving in a post's patch of sky. */
+@keyframes vs-star-in {
+  from { opacity: 0; scale: .4; }
+}

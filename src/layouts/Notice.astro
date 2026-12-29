@@ -1,9 +1,13 @@
 ---
 // The layout for the site's own notices (src/pages/privacy.md, src/pages/accessibility.md):
-// a title, the date the notice last changed, and the text on the reading column. The
-// pages are Markdown so the wording is easy to keep current; each sets this file as its
-// `layout` and gives `title`, `description` and `updated` in its frontmatter.
+// the reader window a post uses, with the notice's title, its description as the
+// standfirst, the date it last changed and its outline. The pages are Markdown so the
+// wording is easy to keep current; each sets this file as its `layout` and gives `title`,
+// `description` and `updated` in its frontmatter.
 import Base from './Base.astro';
+import Reader from '../components/stargazer/Reader.astro';
+import Webring from '../components/Webring.astro';
+import Window from '../components/stargazer/Window.astro';
 import { formatDate } from '../lib/posts';
 import { site } from '../site';
 
@@ -14,29 +18,40 @@ interface Props {
     /** The day the notice last changed, as YYYY-MM-DD. Also the page's date in the sitemap. */
     updated: string;
   };
+  /** The page's own file, from Astro. Its name goes in the window's title bar. */
+  file: string;
+  headings: { depth: number; slug: string; text: string }[];
 }
 
-const { title, description, updated } = Astro.props.frontmatter;
+const { frontmatter, file, headings } = Astro.props;
+const { title, description, updated } = frontmatter;
 const updatedDate = new Date(updated);
 ---
 
 {/* The browser tab and search results say whose notice it is; the heading on the page stays short. */}
 <Base title={`${title} on ${site.name}`} description={description}>
-  <article class="notice">
-    <header class="head">
-      <h1>{title}</h1>
-      <p class="mono">Last updated <time datetime={updatedDate.toISOString()}>{formatDate(updatedDate)}</time></p>
-    </header>
-    <div class="prose">
-      <slot />
-    </div>
-  </article>
-</Base>
+  <div class="vs-post">
+    <Reader
+      file={file.split('/').pop() ?? title}
+      title={title}
+      lede={description}
+      headings={headings}
+      closeLabel="Close this notice and go back to the desktop"
+    >
+      <Fragment slot="info">
+        <dt>Kind</dt>
+        <dd>Notice</dd>
+        <dt>Updated</dt>
+        <dd><time datetime={updatedDate.toISOString()}>{formatDate(updatedDate)}</time></dd>
+      </Fragment>
 
-<style>
-  .notice { max-width: var(--text); }
-  .head { margin-top: 3.5rem; padding-bottom: 1rem; border-bottom: 1.5px solid var(--ink); }
-  h1 { font-family: var(--f-display); font-weight: 600; font-optical-sizing: auto; font-size: var(--fs-6); line-height: 1.08; margin: 0 0 .5rem; letter-spacing: -.015em; }
-  .head p { margin: 0; }
-  .prose { margin-top: 2rem; }
-</style>
+      <slot />
+
+      <Fragment slot="status">Last updated {formatDate(updatedDate)}</Fragment>
+    </Reader>
+
+    <Window id="ring" title="Webring" class="vs-w-ring">
+      <Webring />
+    </Window>
+  </div>
+</Base>

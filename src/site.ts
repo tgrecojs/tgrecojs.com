@@ -12,6 +12,13 @@ export const site = {
   // and the author line at the end of every post (where a leading author name is bolded).
   description:
     "Thomas Greco writes about software engineering, life, and what he’s learning and building.",
+  // The home page's opening words (its "Read Me" window): `lead` runs into the author's
+  // name, and "About this desktop" quotes the two together.
+  intro: {
+    lead: "Footprints in the sand from",
+    tagline:
+      "Trials and tribulations of a programmer with a deep appreciation for deterministic software… and also, life!",
+  },
   // Footer links, in this order. `rel="me"` lets IndieWeb tools verify the profiles
   // belong to this site.
   links: [

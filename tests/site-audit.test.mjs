@@ -86,6 +86,28 @@ test('the home page hero image is a modern format, fetched first', async () => {
   assert.doesNotMatch(picture, /loading="lazy"/);
 });
 
+test('every page is drawn on the desktop, with one heading and no dev-only switch', async () => {
+  // The not-found page is built as /404.html, so it is not among the folder pages.
+  const all = [...pages, { path: '/404', html: await built('404.html') }];
+  assert.ok(all.some(({ path }) => path === '/tags'), 'the tags page is built');
+  assert.ok(all.some(({ path }) => path.startsWith('/tags/')), 'each tag has a page');
+  for (const { path, html } of all) {
+    assert.match(html, /<html lang="en" class="vs" data-style="(soft|thin|glass)"/, `${path} uses the desktop layout`);
+    assert.match(html, /<header class="vs-bar"/, `${path} has the menu bar`);
+    assert.match(html, /<main id="main"/, `${path} has the main landmark the skip link leads to`);
+    assert.equal(html.match(/<h1[\s>]/g)?.length, 1, `${path} has exactly one h1`);
+    // The Style switch for trying looks is for `astro dev` only.
+    assert.doesNotMatch(html, /proto-picker|proto-vs-style/, `${path} ships the dev-only Style switch`);
+  }
+  const css = (await Promise.all(files.filter((file) => file.endsWith('.css')).map(built))).join('\n');
+  assert.doesNotMatch(css, /proto-picker/, 'the built stylesheets carry the dev-only Style switch');
+  assert.match(await built('404.html'), /<meta name="robots" content="noindex"/);
+  // A tag's own page sits under Tags in the menu bar, without claiming to be that page.
+  const tagPage = all.find(({ path }) => path.startsWith('/tags/'));
+  assert.match(tagPage.html, /<a class="vs-menu" href="\/tags" aria-current="true"/);
+  assert.match(await built('tags/index.html'), /<a class="vs-menu" href="\/tags" aria-current="page"/);
+});
+
 test('every page links the privacy and accessibility notices', async () => {
   const html = await built('index.html');
   for (const path of ['/privacy', '/accessibility']) {
@@ -147,11 +169,12 @@ test('the fonts are served by the site itself', async () => {
   }
   for (const { value } of policies) assert.doesNotMatch(value, /fonts\.(googleapis|gstatic)\.com/);
 
-  // The two preloaded faces must be files the stylesheet also asks for, or the browser
+  // The preloaded faces must be files the stylesheet also asks for, or the browser
   // downloads them twice: once for the preload and once under the name the CSS uses.
   const home = await built('index.html');
   const preloads = [...home.matchAll(/<link rel="preload" href="([^"]+\.woff2)" as="font" type="font\/woff2" crossorigin/g)].map((match) => match[1]);
-  assert.equal(preloads.length, 2, 'the body and heading faces are preloaded');
+  assert.equal(preloads.length, 6, 'the six faces every page shows first are preloaded');
+  assert.equal(new Set(preloads).size, 6, 'no face is preloaded twice');
   const css = (await Promise.all(files.filter((file) => file.endsWith('.css')).map(built))).join('\n');
   for (const href of preloads) {
     assert.ok(files.includes(href.slice(1)), `${href} is in the build`);

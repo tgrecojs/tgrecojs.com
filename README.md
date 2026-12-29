@@ -62,13 +62,42 @@ To embed a Colorfigures figure, drop its self-contained HTML in `public/figures/
 `figure: /figures/name.html` to the frontmatter. It renders above the post body in an
 iframe, with a link to open it full screen.
 
+## The desktop
+
+Every page is drawn as a small retro desktop under a night sky ("Stargazer OS"):
+a menu bar, the page's content in windows, and a sky behind them that shows tonight's
+moon and stars. `src/layouts/Base.astro` is the one layout every page uses. It holds the
+document's head, the menu bar, the footer line and the windows any page can open (About,
+Tonight's sky, the keyboard list, the terminal, the telescope, the game).
+
+| Where                                 | What                                                                                          |
+| ------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `src/components/stargazer/*.astro`    | The pieces: `Window`, `Panel` (a window that opens over the page), `MenuBar`, `Panels`, `Sky` |
+| `Reader.astro`                        | The reading window, used by posts (`layouts/Post.astro`) and notices (`layouts/Notice.astro`) |
+| `FileList.astro`                      | The post list with columns, used by the home page and each tag's page                         |
+| `Alert.astro`                         | The system box, used by `404.astro` and `offline.astro`                                       |
+| `src/components/stargazer/client/`    | The scripts: windows, menu, sky, keyboard shortcuts, terminal, screensaver, game              |
+| `src/components/stargazer/*.ts`       | Data and arithmetic: the star catalogue, the moon and meteor showers, icons                   |
+| `src/styles/stargazer.css`            | How the desktop looks. Every rule is nested under `html.vs`, the class `Base.astro` sets      |
+| `src/styles/global.css`               | Colours, type, and what goes inside a window: prose, code, tables, tags                       |
+
+The desktop has more than one look (`src/styles/stargazer-looks.css`), and the choice
+between two of them, Softer and Observatory, is still open. The built site wears the one
+named by `look` in `Base.astro`. Under `astro dev` a "Style" switch at the foot of the page
+(`StylePicker.astro`) tries the others on any page. Once a look is chosen it gets folded
+into `stargazer.css`, and the switch and `stargazer-looks.css` are deleted.
+
+`src/components/stargazer/signatures.ts` holds a one-line type signature for each post,
+shown in the reader's Info pane and by `:t` in the terminal. A post with no entry shows
+none.
+
 ## Site config, post footer and social cards
 
-`src/site.ts` holds the facts more than one template needs: the author line, the footer
-links, and the webring. The webring
-badge in the footer (`src/components/Webring.astro`) draws the ring as an orbit and links
-to webri.ng's previous, random and next endpoints; it renders nothing while `webring.url`
-is empty.
+`src/site.ts` holds the facts more than one template needs: the author line, the home
+page's opening words, the links, and the webring. The webring badge
+(`src/components/Webring.astro`), in a small window of its own on every page, draws the
+ring as an orbit and links to webri.ng's previous, random and next endpoints; it renders
+nothing while `webring.url` is empty.
 
 Every post ends with `src/components/PostFooter.astro`: the author line with the like
 button and the share controls (copy link, and the system share sheet where the browser has
@@ -79,15 +108,18 @@ published posts newest first, reading time from the body when `minutesRead` is n
 neighbours, related posts, and the alternating dot colour (cobalt on even slots, mustard
 on odd).
 
-## Likes and comments
+## Likes, scores and comments
 
-`api/likes.ts` is the site's only server code. Vercel deploys it as a function at
-`/api/likes`, beside the static build, and it keeps one count per post in an Upstash Redis
-store installed from the Vercel Marketplace. A like counts once per network address, and
-no address is stored; the file's header explains how. A small plugin in `astro.config.mjs`
-runs the same function under `astro dev`, using the credentials `vercel env pull` writes
-to `.env.local`. Only the production deployment counts real likes: previews and local dev
-keep theirs under separate keys.
+The site's only server code is two small functions in `api/`, which Vercel deploys beside
+the static build. Both use one Upstash Redis store installed from the Vercel Marketplace.
+`api/likes.ts`, at `/api/likes`, keeps one count per post. A like counts once per network
+address, and no address is stored; the file's header explains how. `api/scores.ts`, at
+`/api/scores`, keeps the shared score list for Meteor Watch, the game on the desktop: a
+typed name and the best score sent under it, and nothing else. Its header says what the
+checks can and cannot stop, and how to take a name off the list. A small plugin in
+`astro.config.mjs` runs both functions under `astro dev`, using the credentials
+`vercel env pull` writes to `.env.local`. Only the production deployment keeps real likes
+and scores: previews and local dev keep theirs under separate keys.
 
 Comments are GitHub Discussions shown by [giscus](https://giscus.app). They appear once
 `comments.repoId` and `comments.categoryId` are set in `src/site.ts`. The repo named there
@@ -150,11 +182,14 @@ each card and its meta tags. Emoji in titles are drawn with
 The site is set in IBM Plex Serif, Sans and Mono, served from the site itself.
 `src/styles/fonts.css` declares each weight and style, pointing at the files in the
 `@fontsource/ibm-plex-*` packages (the social cards read the same files), and the build
-copies the ones it names into `dist/_astro`. `src/layouts/Base.astro` preloads the two
-faces every page shows first. To add a weight, add its two rules to `fonts.css`; to change
-typeface, replace the rules, the preloads and the three `--f-*` variables in
-`src/styles/global.css`. The React sandbox preview copies these rules into its frame, which
-is why `vercel.json` lets any origin fetch the `.woff2` files.
+copies the ones it names into `dist/_astro`. `src/layouts/Base.astro` preloads the six
+faces every page shows first (three weights of Sans, the Serif headings, two weights of
+Mono for the window title bars and labels). Until a face arrives, the text is set in a
+stand-in: a font already on the device, resized at the foot of `fonts.css` to take up the
+same room, so no line moves when the real face lands. To add a weight, add its two rules
+to `fonts.css`; to change typeface, replace the rules, the stand-ins, the preloads and the
+three `--f-*` variables in `src/styles/global.css`. The React sandbox preview copies these
+rules into its frame, which is why `vercel.json` lets any origin fetch the `.woff2` files.
 
 ## Crawlers, sitemap and notices
 
@@ -171,8 +206,11 @@ is why `vercel.json` lets any origin fetch the `.woff2` files.
   build and every deploy renews it.
 - `src/pages/privacy.md` and `src/pages/accessibility.md` are the notices linked from the
   footer (`notices` in `src/site.ts`). When a service that sees reader data is added or
-  removed (analytics, fonts, comments, likes, a sandbox CDN), update `privacy.md` and the
-  `updated` date in its frontmatter.
+  removed (analytics, fonts, comments, likes, scores, a sandbox CDN), or the site starts
+  keeping something new in the reader's browser, update `privacy.md` and the `updated`
+  date in its frontmatter.
+- `src/pages/404.astro` is what a missing address shows. Astro builds it as `/404.html`,
+  which Vercel serves for any path the site does not have.
 
 ## Security headers
 
@@ -184,7 +222,7 @@ policies, and every path gets exactly one:
 | Paths                     | Policy                                                                                             |
 | ------------------------- | -------------------------------------------------------------------------------------------------- |
 | `/posts/*`, `/figures/*`  | Allows inline scripts, `blob:` and `data:` modules, and the hosts the sandboxes and giscus load from |
-| Everything else           | Scripts only from this site and Umami, plus one inline script allowed by its hash                  |
+| Everything else           | Scripts only from this site and Umami, plus two inline scripts allowed by their hashes             |
 
 Posts get the looser policy because they run code on purpose: a sandbox loads Monaco and
 TypeScript from typescriptlang.org, runs the reader's code from `blob:` modules, and
@@ -194,9 +232,11 @@ policies.
 
 What to do when something changes:
 
-- **You edit `src/components/ThemeScript.astro`.** It is the one inline script on the strict
-  pages, so its hash is in the policy. The build stops and prints the new hash; replace the
-  `'sha256-…'` value in `vercel.json` with it. `scripts/csp-check.mjs` does the check.
+- **You edit `src/components/ThemeScript.astro` or the inline script in the head of
+  `src/layouts/Base.astro`.** They are the two inline scripts on the strict pages (the theme,
+  and the larger-text setting with the menu bar clock's first reading), so their hashes are
+  in the policy. The build stops and prints the new hash; replace the old `'sha256-…'` value
+  in `vercel.json` with it. `scripts/csp-check.mjs` does the check.
 - **A page needs a new outside host** (a sandbox CDN, an embed, a different analytics
   script). Add the host to the matching directive in the right policy, or the browser
   blocks it without any visible error.
@@ -205,7 +245,7 @@ What to do when something changes:
   console as Content Security Policy errors.
 
 `astro.config.mjs` keeps Astro from copying small scripts into the page as inline scripts
-(`assetsInlineLimit`), which is why the strict policy needs only one hash. On a Vercel
+(`assetsInlineLimit`), which is why the strict policy needs only two hashes. On a Vercel
 preview deployment the Vercel Toolbar is blocked by these policies; production is not
 affected.
 

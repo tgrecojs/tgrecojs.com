@@ -1,0 +1,31 @@
+---
+// An old-style system box in the middle of the desktop, for a page that has nothing else
+// to show: a missing address (404.astro) and the offline fallback (offline.astro). The
+// page's heading and text go in the default slot, its buttons in `actions`.
+import { icons } from './icons';
+
+interface Props {
+  /** The words in the box's title bar. */
+  bar: string;
+}
+const { bar } = Astro.props;
+---
+
+<div class="vs-lost">
+  <section class="vs-win vs-alert" aria-labelledby="vs-alert-title">
+    <header class="vs-titlebar">
+      <span class="vs-dots" aria-hidden="true"></span>
+      <p class="vs-title">{bar}</p>
+      <span class="vs-dots" aria-hidden="true"></span>
+    </header>
+    <div class="vs-alert-body">
+      <span class="vs-alert-mark"><Fragment set:html={icons.lost} /></span>
+      <div>
+        <slot />
+      </div>
+      <div class="vs-about-actions">
+        <slot name="actions" />
+      </div>
+    </div>
+  </section>
+</div>

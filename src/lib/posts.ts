@@ -23,6 +23,13 @@ export const tagDescription = (tag: string, posts: Post[]) => {
   return sentence(shown);
 };
 
+/** Tags with how many of `posts` carry each, most used first, then by name. */
+export const tagCounts = (posts: Post[]) => {
+  const counts = new Map<string, number>();
+  for (const post of posts) for (const tag of post.data.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+};
+
 export const formatDate = (d: Date) =>
   d.toLocaleDateString('en-GB', { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric' });
 

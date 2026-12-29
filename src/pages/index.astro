@@ -1,79 +1,114 @@
 ---
+// The home page: the desktop. The intro is a "Read Me" window, the post list is a file
+// window with columns (name, date, length, tags) and a status bar, the telescope plate and
+// the webring get small windows of their own, and the links that lead off the site sit
+// down the right edge as desktop icons.
 import { Picture } from 'astro:assets';
 import type { ComponentProps } from 'astro/types';
 import Base from '../layouts/Base.astro';
-import PostList from '../components/PostList.astro';
+import FileList from '../components/stargazer/FileList.astro';
+import Window from '../components/stargazer/Window.astro';
+import Webring from '../components/Webring.astro';
 import telescopeFigure from '../assets/telescope-figure.jpg';
 import { getPosts } from '../lib/posts';
+import { icons } from '../components/stargazer/icons';
+import { site } from '../site';
 
 // Drafts show in `astro dev`, never in the build.
 const posts = await getPosts();
+const drafts = posts.filter((p) => p.data.draft).length;
 
-// The plate on the home page links to the telescope post once it is published.
+// The plate links to the telescope post once it is published.
 const telescope = posts.find((p) => p.id === 'telescope');
 
-// The plate is the largest thing on a first screen, so it decides how fast the page looks
-// loaded. Astro writes it as AVIF and WebP at the widths the layout shows it (200px on a
-// phone, 240px beside the hero, 288px in the aside track, doubled for dense screens up to
-// the drawing's own 499px), and `priority` has the browser fetch it first.
+// Astro writes the plate as AVIF and WebP at the widths its window shows it (about 275px,
+// doubled for dense screens up to the drawing's own 499px), and `priority` has the browser
+// fetch it with the page instead of waiting until it scrolls into view.
 const plate: ComponentProps<typeof Picture> = {
   src: telescopeFigure,
   alt: 'Hand-inked isometric drawing of an 80 mm refractor telescope on a tripod, with a flat blue cast shadow',
   formats: ['avif', 'webp'],
-  widths: [200, 240, 288, 400, 499],
-  sizes: '(max-width: 600px) 200px, (min-width: 80rem) 288px, 240px',
+  widths: [275, 400, 499],
+  sizes: '275px',
   priority: true,
 };
+
+const link = (label: string) => site.links.find((l) => l.label === label);
+// The first three open windows on this desktop (Panels.astro holds them); the rest lead off
+// the site. The telescope is still a link to its post, for a reader without JavaScript.
+const desktop = [
+  telescope && { label: 'Telescope', href: `/posts/${telescope.id}`, icon: icons.telescope, open: 'telescope' },
+  { label: 'Terminal', icon: icons.terminal, open: 'terminal' },
+  { label: 'Meteor Watch', icon: icons.meteor, open: 'game' },
+  link('GitHub') && { label: 'GitHub', href: link('GitHub')!.href, icon: icons.source, rel: 'me' },
+  link('Twitter') && { label: 'Twitter', href: link('Twitter')!.href, icon: icons.speech, rel: 'me' },
+  link('Email') && { label: 'Email', href: link('Email')!.href, icon: icons.letter },
+].filter((item) => !!item);
 ---
 
 <Base title="Thomas Greco">
-  <header class="hero">
-    <div>
-      <h1>Footprints in the sand from <em>Thomas Greco</em></h1>
-      <p>
-       Trials and tribulations of a programmer with a deep appreciation for deterministic software... and also, life!
-      </p>
+  <div class="vs-home">
+    <div class="vs-windows">
+      <Window id="readme" title="Read Me" titleAs="p" labelledby="vs-intro" class="vs-w-readme" drag>
+        <div class="vs-readme">
+          <h1 id="vs-intro">{site.intro.lead} <span>{site.author}</span></h1>
+          <p>{site.intro.tagline}</p>
+        </div>
+      </Window>
+
+      <Window id="posts" title="Posts" class="vs-w-posts" drag>
+        <FileList posts={posts} />
+        <Fragment slot="status">
+          <span>
+            {posts.length} {posts.length === 1 ? 'item' : 'items'}{drafts > 0 && `, ${drafts} in draft`}
+          </span>
+          <span>Newest first</span>
+        </Fragment>
+      </Window>
+
+      <Window id="plate" title="Fig. 21" class="vs-w-plate" drag>
+        <figure class="vs-plate">
+          {
+            telescope ? (
+              <a href={`/posts/${telescope.id}`} aria-label="Read the telescope post">
+                <Picture {...plate} />
+              </a>
+            ) : (
+              <Picture {...plate} />
+            )
+          }
+        </figure>
+        <Fragment slot="status"><span>Telescope, 80 mm f/10 on an EQ2 mount</span></Fragment>
+      </Window>
+
+      <Window id="ring" title="Webring" class="vs-w-ring" drag>
+        <Webring />
+      </Window>
     </div>
-    <figure class="plate">
+
+    <ul class="vs-icons vs-sky" aria-label="On this desktop and elsewhere">
       {
-        telescope ? (
-          <a href={`/posts/${telescope.id}`} aria-label="Read the telescope post">
-            <Picture {...plate} />
-          </a>
-        ) : (
-          <Picture {...plate} />
-        )
+        desktop.map((item) => (
+          <li>
+            {'href' in item ? (
+              <a
+                class="vs-icon"
+                href={item.href}
+                rel={'rel' in item ? item.rel : undefined}
+                data-open={'open' in item ? item.open : undefined}
+              >
+                <Fragment set:html={item.icon} />
+                <span>{item.label}</span>
+              </a>
+            ) : (
+              <button type="button" class="vs-icon" data-open={item.open}>
+                <Fragment set:html={item.icon} />
+                <span>{item.label}</span>
+              </button>
+            )}
+          </li>
+        ))
       }
-      <figcaption class="figcap"><b>Fig. 21</b> — Telescope, 80 mm f/10 on an EQ2 mount</figcaption>
-    </figure>
-  </header>
-
-  {posts.length === 0 && <p class="mono">Nothing published yet.</p>}
-
-  <PostList posts={posts} />
+    </ul>
+  </div>
 </Base>
-
-<style>
-  /* The rule under the hero opens the post list. */
-  .hero { display: grid; grid-template-columns: 1fr minmax(180px, 240px); gap: 1.5rem var(--gutter); align-items: end; margin: 3.5rem 0 1.75rem; padding-bottom: 3rem; border-bottom: 1.5px solid var(--ink); }
-  .hero h1 {
-    font-family: var(--f-display); font-weight: 600; font-optical-sizing: auto;
-    font-size: clamp(var(--fs-5), 6.5vw + .5rem, var(--fs-7)); line-height: 1.04; letter-spacing: -.015em; margin: 0 0 1rem; text-wrap: balance;
-  }
-  .hero h1 em { font-style: italic; font-weight: 500; }
-  .hero p { margin: 0; max-width: 34rem; color: var(--ink-2); }
-  .plate { margin: 0; }
-  .plate a { display: block; }
-  /* The <picture> and its <img> come from Astro's Picture component, outside this file's scope. */
-  .plate :global(picture) { display: block; }
-  .plate :global(img) { display: block; width: 100%; height: auto; border: 1.5px solid var(--ink); box-shadow: 3px 3px 0 var(--shadow); background: #f2efe7; transition: transform .12s ease, box-shadow .12s ease; }
-  .plate a:hover :global(img) { transform: translate(1px, 1px); box-shadow: 2px 2px 0 var(--shadow); }
-
-  /* Widest: the plate takes the same right-hand track as the tags in the list below. */
-  @media (min-width: 80rem) { .hero { grid-template-columns: minmax(0, 1fr) var(--aside); } }
-  @media (max-width: 600px) {
-    .hero { grid-template-columns: 1fr; align-items: start; margin-top: 2.5rem; }
-    .plate { max-width: 200px; order: -1; }
-  }
-  @media (prefers-reduced-motion: reduce) { .plate :global(img) { transition: none; } }
-</style>

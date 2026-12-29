@@ -1,15 +1,29 @@
 ---
+// Every page: the document's head, and the desktop the page sits on ("Stargazer OS"). A
+// menu bar across the top, the page's own windows in <main>, a footer line on the sky, and
+// the desktop's windows that any page can open (About, Tonight's sky, the terminal, the
+// telescope, the game). The sky is live: the moon is at tonight's phase, the stars are the
+// ones over the reader, and shooting stars follow the year's meteor showers.
 import '../styles/fonts.css';
 import '../styles/global.css';
-// The two faces every page shows first (body text and headings), preloaded so they
-// start downloading with the page instead of after its stylesheet. See fonts.css.
-import bodyFont from '@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2?url';
-import headingFont from '@fontsource/ibm-plex-serif/files/ibm-plex-serif-latin-600-normal.woff2?url';
+import '../styles/stargazer.css';
+import '../styles/stargazer-looks.css';
+// The faces a page shows first, preloaded so they start downloading with the page instead
+// of after its stylesheet. Until they land, the stand-ins in fonts.css hold every line in
+// place.
+import sans400 from '@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2?url';
+import sans500 from '@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff2?url';
+import sans600 from '@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2?url';
+import serif600 from '@fontsource/ibm-plex-serif/files/ibm-plex-serif-latin-600-normal.woff2?url';
+import mono500 from '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2?url';
+import mono600 from '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff2?url';
 import Analytics from '@vercel/analytics/astro';
 import SpeedInsights from '@vercel/speed-insights/astro';
 import ThemeScript from '../components/ThemeScript.astro';
-import ThemeToggle from '../components/ThemeToggle.astro';
-import Webring from '../components/Webring.astro';
+import MenuBar from '../components/stargazer/MenuBar.astro';
+import Panels from '../components/stargazer/Panels.astro';
+import Sky from '../components/stargazer/Sky.astro';
+import StylePicker from '../components/stargazer/StylePicker.astro';
 import { site } from '../site';
 
 interface Props {
@@ -41,11 +55,28 @@ const {
 const pageUrl = new URL(Astro.url.pathname, Astro.site);
 const canonicalURL = canonical ?? pageUrl.href;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const isHome = path === '/';
+
+// The look the desktop's furniture wears: "soft" or "glass" (src/styles/stargazer-looks.css).
+// The choice between the two is still open. In `astro dev` the Style switch at the foot of
+// the page tries the others; the built site ships this one.
+const look = 'soft';
+// Dev only: the look picked with the Style switch (StylePicker.astro), applied before
+// anything is drawn. A string, so the script's braces are not read as template code.
+const pickedLook = `(function () {
+  try {
+    var look = localStorage.getItem('proto-vs-style');
+    if (look === 'classic') delete document.documentElement.dataset.style;
+    else if (look === 'soft' || look === 'thin' || look === 'glass') document.documentElement.dataset.style = look;
+  } catch (e) {}
+})();`;
+// The home page shows these as desktop icons, so its footer does not repeat them.
+const elsewhere = isHome ? [] : site.links.filter((l) => l.label !== 'RSS');
 
 // The <title>: the page's own title, then the author's name. Search engines cut a title
 // off at about 60 characters, so a title too long to carry the name goes without it.
 const named = `${title} — ${SITE_NAME}`;
-const pageTitle = path === '/' ? site.title : [...named].length <= 60 ? named : title;
+const pageTitle = isHome ? site.title : [...named].length <= 60 ? named : title;
 
 // Structured data on every page: what the site is and who writes it, so search engines and
 // AI tools read those facts instead of guessing them. Posts add their own BlogPosting
@@ -69,7 +100,7 @@ const siteJsonLd = {
       '@id': `${home}#person`,
       name: site.author,
       url: home,
-      // The profiles the footer marks rel="me".
+      // The profiles the site marks rel="me".
       sameAs: site.links.flatMap((link) => ('rel' in link && link.rel === 'me' ? [link.href] : [])),
     },
   ],
@@ -77,11 +108,25 @@ const siteJsonLd = {
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" class="vs" data-style={look}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <ThemeScript />
+    {/* Before anything is drawn: larger text, if this tab asked for it (the box at the right
+        of the reader's title bar), and the time for the menu bar's clock, which the stylesheet
+        shows until the page's script takes the clock over. Like ThemeScript this must be
+        inline, so its hash is in vercel.json's Content-Security-Policy. */}
+    <script is:inline>
+      try {
+        if (sessionStorage.getItem('stargazer-zoom')) document.documentElement.dataset.zoom = '';
+      } catch {}
+      document.documentElement.style.setProperty(
+        '--clock',
+        JSON.stringify(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })),
+      );
+    </script>
+    {import.meta.env.DEV && <script is:inline set:html={pickedLook} />}
     <link rel="canonical" href={canonicalURL} />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="alternate" type="application/rss+xml" title="Thomas Greco" href="/rss.xml" />
@@ -89,8 +134,7 @@ const siteJsonLd = {
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
 
-    <link rel="preload" href={bodyFont} as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href={headingFont} as="font" type="font/woff2" crossorigin />
+    {[sans400, sans500, sans600, serif600, mono500, mono600].map((font) => <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />)}
 
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
@@ -128,33 +172,52 @@ const siteJsonLd = {
     <meta name="neatstats_verification" content="NeatStats:03c4842803d7294e">
   </head>
   <body>
-    <div class="wrap">
-      <header class="nav">
-        <a class="brand" href="/" aria-current={path === '/' ? 'page' : undefined}>tgrecojs.com <span>— Thomas Greco</span></a>
-        <ThemeToggle />
-      </header>
+    <a class="vs-skip" href="#main">Skip to content</a>
+    <Sky />
+    <MenuBar path={path} />
 
-      <main>
-        <slot />
-      </main>
+    <main id="main" class="vs-desk">
+      <slot />
+    </main>
 
-      <footer class="footer">
-        <Webring />
-        <div class="footer-row">
-          <nav class="footer-nav" aria-label="About this site">
-            <span>© {new Date().getFullYear()} {site.author}</span>
-            {site.notices.map((l) => <a href={l.href}>{l.label}</a>)}
-          </nav>
-          <nav class="footer-nav" aria-label="Elsewhere">
-            {site.links.map((l) => (
-              <a href={l.href} rel={'rel' in l ? l.rel : undefined}>{l.label}</a>
-            ))}
-          </nav>
-        </div>
-      </footer>
-    </div>
+    <footer class="vs-foot vs-sky">
+      <p class="vs-colophon">
+        <span>© {new Date().getFullYear()} {site.author}</span>
+        {elsewhere.map((l) => <a href={l.href} rel={'rel' in l ? l.rel : undefined}>{l.label}</a>)}
+        {site.notices.map((l) => <a href={l.href}>{l.label}</a>)}
+      </p>
+    </footer>
+
+    <Panels />
+    {import.meta.env.DEV && <StylePicker />}
 
     <script>
+      import '../components/stargazer/client/windows';
+      import '../components/stargazer/client/menu';
+      import '../components/stargazer/client/sky';
+      import '../components/stargazer/client/heavens';
+      import '../components/stargazer/client/meteors';
+      import '../components/stargazer/client/terminal';
+      import '../components/stargazer/client/saver';
+      import '../components/stargazer/client/keys';
+      import '../components/stargazer/client/game';
+      import { send } from '../components/stargazer/client/store';
+
+      // The clock in the menu bar.
+      const clock = document.querySelector<HTMLElement>('[data-clock]');
+      if (clock) {
+        const tick = () => {
+          clock.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        };
+        tick();
+        setInterval(tick, 15_000);
+      }
+
+      // A button inside a window that starts something on the desktop.
+      for (const button of document.querySelectorAll<HTMLElement>('[data-do-button]')) {
+        button.addEventListener('click', () => send(button.dataset.doButton!));
+      }
+
       // Production builds only. Astro bundles this into a file: an inline script would need
       // its hash in the Content-Security-Policy (see vercel.json).
       if (import.meta.env.PROD && 'serviceWorker' in navigator) {

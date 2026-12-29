@@ -1,0 +1,47 @@
+---
+// A window that opens over the desktop, with a close box in its title bar.
+// `float` windows (the terminal, the telescope) stay open beside the page and can be moved;
+// the others (About, Tonight's sky) are modal. Both are native <dialog>s, so the browser
+// handles focus going in and coming back. client/windows.ts opens and closes them.
+interface Props {
+  /** The window is `#vs-<id>`; anything with data-open="<id>" opens it. */
+  id: string;
+  title: string;
+  float?: boolean;
+  class?: string;
+  /** The id of text inside that says what the window is about, read out when it opens. */
+  describedby?: string;
+}
+const { id, title, float = false, class: className, describedby } = Astro.props;
+---
+
+<dialog
+  id={`vs-${id}`}
+  class:list={[float ? 'vs-win vs-float' : 'vs-about', className]}
+  aria-labelledby={`vs-${id}-title`}
+  aria-describedby={describedby}
+  data-win={float ? '' : undefined}
+  data-drag={float ? '' : undefined}
+  data-float={float ? '' : undefined}
+  tabindex="-1"
+>
+  <!-- Plain boxes, not header and footer: inside a dialog those are announced as the page's own banner and footer. -->
+  <div class="vs-titlebar" data-win-bar>
+    <form method="dialog">
+      <button class="vs-box" aria-label={`Close the ${title} window`}>
+        <svg viewBox="0 0 8 8" aria-hidden="true" focusable="false"><path d="M1 1l6 6M7 1 1 7"></path></svg>
+      </button>
+    </form>
+    <span class="vs-dots" aria-hidden="true"></span>
+    <h2 id={`vs-${id}-title`} class="vs-title">{title}</h2>
+    <span class="vs-dots" aria-hidden="true"></span>
+  </div>
+  <slot />
+  {
+    Astro.slots.has('status') && (
+      <div class="vs-status">
+        <slot name="status" />
+      </div>
+    )
+  }
+</dialog>

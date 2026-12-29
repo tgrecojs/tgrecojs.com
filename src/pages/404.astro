@@ -1,0 +1,31 @@
+---
+// What a missing address shows: a system-error box in the middle of the desktop, with a
+// way back and a way home. Astro builds this as /404.html, which the host serves for any
+// address the site does not have.
+import Base from '../layouts/Base.astro';
+import Alert from '../components/stargazer/Alert.astro';
+---
+
+<Base title="Page not found" description="Nothing lives at this address on tgrecojs.com. It may have moved, or the link that brought you here may be wrong.">
+  <meta slot="head" name="robots" content="noindex" />
+  <Alert bar="System error">
+    <h1 id="vs-alert-title">This page has drifted out of orbit.</h1>
+    <p>Nothing lives at this address. It may have moved, or the link that brought you here may be wrong.</p>
+    <p class="mono vs-alert-id">ID = 404<span data-lost-path></span></p>
+    <Fragment slot="actions">
+      <button type="button" class="vs-btn" data-lost-back hidden>Go back</button>
+      <a class="vs-btn vs-btn-main" href="/">Restart</a>
+    </Fragment>
+  </Alert>
+</Base>
+
+<script>
+  const path = document.querySelector('[data-lost-path]');
+  if (path) path.textContent = ` · ${location.pathname}`;
+  // "Go back" only when there is somewhere to go back to.
+  const back = document.querySelector<HTMLButtonElement>('[data-lost-back]');
+  if (back && history.length > 1) {
+    back.hidden = false;
+    back.addEventListener('click', () => history.back());
+  }
+</script>

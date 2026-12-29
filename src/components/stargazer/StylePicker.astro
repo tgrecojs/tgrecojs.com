@@ -1,0 +1,178 @@
+---
+// DEV ONLY — the switch for trying the desktop's looks (src/styles/stargazer-looks.css) on
+// the real pages while the choice between them is open. Base.astro renders it only in
+// `astro dev`; the built site wears the one look Base.astro names. Once a look is chosen
+// and folded into stargazer.css, delete this file, its two mentions in Base.astro and
+// stargazer-looks.css.
+//
+// Its chrome is fixed (a dark glass pill at the foot of the page) and deliberately does
+// not use the site's fonts or colours, so it never reads as part of a look being judged.
+// Switching only sets data-style on <html>: no reload, and nothing on the page animates.
+// The choice is kept in localStorage and applied by a script in the page's head
+// (Base.astro), so it follows from page to page and never flashes on load. The keys [ and ]
+// step through the looks.
+const styles = [
+  { id: 'classic', name: 'Classic' },
+  { id: 'soft', name: 'Softer' },
+  { id: 'thin', name: 'Thinner' },
+  { id: 'glass', name: 'Observatory' },
+];
+---
+
+<nav class="proto-picker proto-style" aria-label="Desktop looks">
+  <span class="proto-style-label" aria-hidden="true">Style</span>
+  <span class="proto-picker-highlight" aria-hidden="true"></span>
+  {
+    styles.map((s) => (
+      <button class="proto-picker-item" type="button" data-id={s.id}>
+        {s.name}
+      </button>
+    ))
+  }
+</nav>
+
+{/* Inline, so these rules exist only where the switch is drawn: a stylesheet would be
+    bundled into the built site's CSS even though the switch never renders there. */}
+<style is:inline>
+  .proto-picker {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2147483647;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 999px;
+    background: rgba(10, 10, 10, 0.82);
+    -webkit-backdrop-filter: blur(12px) saturate(1.4);
+    backdrop-filter: blur(12px) saturate(1.4);
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.08) inset,
+      0 8px 24px rgba(0, 0, 0, 0.24),
+      0 2px 6px rgba(0, 0, 0, 0.12);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 13px;
+    line-height: 1;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .proto-picker-highlight {
+    position: absolute;
+    top: 4px;
+    left: 0;
+    height: 28px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    will-change: transform;
+  }
+  /* The slide is enabled only after first paint (data-ready), so load doesn't animate. */
+  .proto-picker[data-ready] .proto-picker-highlight {
+    transition:
+      transform 250ms cubic-bezier(0.23, 1, 0.32, 1),
+      width 250ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .proto-picker[data-ready] .proto-picker-highlight { transition: none; }
+  }
+  .proto-picker-item {
+    position: relative; /* sits above the highlight */
+    display: flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.55);
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 150ms ease-out;
+  }
+  .proto-picker-item:hover { color: rgba(255, 255, 255, 0.85); }
+  .proto-picker-item:active { transform: scale(0.97); }
+  .proto-picker-item:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.4); outline-offset: 2px; }
+  .proto-picker-item[data-active] { color: #fff; }
+  .proto-style-label {
+    position: relative;
+    padding: 0 4px 0 12px;
+    color: rgba(255, 255, 255, 0.4);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* The page makes room for the switch, and the switch steps aside for the game and the
+     screensaver. */
+  html.vs .vs-foot { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
+  html.vs[data-play] .proto-picker { display: none; }
+  html.vs:has(.vs-saver[data-on]) .proto-picker { visibility: hidden; }
+</style>
+
+<script is:inline>
+  (function () {
+    var KEY = 'proto-vs-style';
+    var root = document.documentElement;
+    var nav = document.querySelector('.proto-style');
+    // On the old prototype pages (/proto/current) the layout picker is here too.
+    var variants = document.querySelector('.proto-picker:not(.proto-style)');
+    var highlight = nav.querySelector('.proto-picker-highlight');
+    var items = Array.prototype.slice.call(nav.querySelectorAll('.proto-picker-item'));
+    var ids = items.map(function (el) { return el.dataset.id; });
+    var current = Math.max(0, ids.indexOf(root.dataset.style || 'classic'));
+
+    function paint() {
+      items.forEach(function (el, i) {
+        el.toggleAttribute('data-active', i === current);
+        if (i === current) el.setAttribute('aria-current', 'true');
+        else el.removeAttribute('aria-current');
+      });
+      var el = items[current];
+      highlight.style.width = el.offsetWidth + 'px';
+      highlight.style.transform = 'translateX(' + el.offsetLeft + 'px)';
+    }
+
+    function setStyle(i) {
+      i = (i + ids.length) % ids.length;
+      if (i === current) return;
+      current = i;
+      if (ids[i] === 'classic') delete root.dataset.style;
+      else root.dataset.style = ids[i];
+      try {
+        localStorage.setItem(KEY, ids[i]);
+      } catch (e) {}
+      paint();
+      // Labels change face and size between looks: whatever measured the page (the sky,
+      // the outline's constellation) measures it again.
+      window.dispatchEvent(new Event('resize'));
+    }
+
+    // `astro dev` puts its own toolbar at the bottom centre of every page. The toolbar is
+    // drawn late, but the script that draws it is in the page from the start: looking for
+    // that puts the switch in its place at once, instead of hopping up afterwards.
+    function place() {
+      if (variants) nav.style.bottom = Math.round(innerHeight - variants.getBoundingClientRect().top + 8) + 'px';
+      else if (document.querySelector('astro-dev-toolbar, script[src*="dev-toolbar"]')) nav.style.bottom = '68px';
+    }
+
+    items.forEach(function (el, i) { el.addEventListener('click', function () { setStyle(i); }); });
+    document.addEventListener('keydown', function (e) {
+      var t = e.target;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || root.hasAttribute('data-play')) return;
+      if (e.key === ']') setStyle(current + 1);
+      else if (e.key === '[') setStyle(current - 1);
+    });
+    window.addEventListener('resize', function () { paint(); place(); });
+    addEventListener('load', function () { place(); setTimeout(place, 700); });
+
+    paint();
+    place();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(paint);
+    // The highlight slides only after first paint, so load does not animate.
+    requestAnimationFrame(function () { requestAnimationFrame(function () { nav.setAttribute('data-ready', ''); }); });
+  })();
+</script>

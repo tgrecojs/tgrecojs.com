@@ -1,20 +1,17 @@
 ---
 import Base from '../layouts/Base.astro';
+import Alert from '../components/stargazer/Alert.astro';
 ---
 
 <Base title="Offline" description="This page has not been saved for offline reading.">
   {/* A fallback the service worker shows, not a page to find in search. */}
   <meta slot="head" name="robots" content="noindex" />
-  <section class="offline">
-    <h1>You're offline</h1>
-    <p class="prose">
-      This page hasn't been opened on this device before, so there is no saved copy. Pages you have already read
-      are still available from the <a href="/">home page</a>.
+  <Alert bar="Offline">
+    <h1 id="vs-alert-title">You’re offline</h1>
+    <p>
+      This page hasn’t been opened on this device before, so there is no saved copy. Pages you have already
+      read are still available from the home page.
     </p>
-  </section>
+    <a slot="actions" class="vs-btn vs-btn-main" href="/">Home</a>
+  </Alert>
 </Base>
-
-<style>
-  .offline { margin-top: 3.5rem; }
-  h1 { font-family: var(--f-display); font-weight: 600; font-optical-sizing: auto; font-size: var(--fs-6); margin: 0 0 1rem; letter-spacing: -.015em; }
-</style>

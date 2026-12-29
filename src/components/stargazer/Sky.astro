@@ -1,0 +1,13 @@
+---
+// What is drawn on the night sky, behind every window: the real stars for the
+// reader's place and hour, the moon, and the layer shooting stars cross. The stars and the
+// moon are placed by client/heavens.ts, since only the reader's device knows where and
+// when it is. All of it is decoration, so it is hidden from assistive technology;
+// "Tonight's sky" says the same in words.
+---
+
+<div class="vs-heavens" aria-hidden="true">
+  <svg class="vs-starfield" data-starfield focusable="false"></svg>
+  <div class="vs-sky-moon" hidden></div>
+  <div class="vs-meteors" data-meteors></div>
+</div>
