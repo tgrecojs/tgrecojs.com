@@ -4,3 +4,7 @@ dist/
 .vercel/
 .DS_Store
 .env*
+
+# Layout prototypes: dev-only pages kept on this machine, not in the repo.
+src/proto/
+src/pages/proto/
