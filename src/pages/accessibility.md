@@ -28,11 +28,11 @@ they use. The target is level AA of the
 
 ## What has been tested
 
-The site was redesigned in December 2026, and the new design has not had an automated
-check yet. The last one, with axe-core run through Lighthouse on 29 November 2026, found
-no WCAG 2.2 level A or AA failures on the home page as it was then. Automated checks catch
-only some problems, and the site has not had a formal audit or testing by people who use
-assistive technology.
+The site was redesigned in December 2026. An automated check of the new design with
+axe-core, on 29 December 2026, found no WCAG 2.2 level A or AA failures on the home, tags,
+privacy and accessibility pages. Post pages were not part of that check. Automated checks
+catch only some problems, and the site has not had a formal audit or testing by people who
+use assistive technology.
 
 ## Known limits
 
