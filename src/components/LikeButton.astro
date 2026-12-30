@@ -1,20 +1,28 @@
 ---
-// The like button at the end of a post. The count lives behind /api/likes (api/likes.ts, a
-// Vercel Function). The button stays hidden until that route answers, so a reader without
-// JavaScript, or one who is offline, never sees a control that cannot work.
+// The like button at the end of a post, worded as a star: "Add a star", then the count. The
+// count lives behind /api/likes (api/likes.ts, a Vercel Function). The button stays hidden
+// until that route answers, so a reader without JavaScript, or one who is offline, never
+// sees a control that cannot work.
 // A like cannot be taken back, and this browser remembers it in localStorage.
+// The words and the button's spoken name both come from src/lib/like-label.ts.
+// client/stars.ts reads the button to draw the post's patch of stars beside it.
+import { likeLabel } from '../lib/like-label';
+
 interface Props {
   /** The post's stable id (see `stableId` in src/lib/posts.ts). */
   id: string;
 }
 const { id } = Astro.props;
+const first = likeLabel(0, false);
 ---
 
-<button type="button" class="like" data-like={id} aria-pressed="false" aria-label="Like this post" hidden>
+<button type="button" class="like" data-like={id} aria-pressed="false" aria-label={first.name} hidden>
   <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
     <path d="M8 13.7 2.6 8.5a3.3 3.3 0 0 1 0-4.8 3.6 3.6 0 0 1 5 0l.4.4.4-.4a3.6 3.6 0 0 1 5 0 3.3 3.3 0 0 1 0 4.8Z" />
   </svg>
-  <span data-like-count>0</span>
+  {/* The space is written out because the build drops the line breaks between elements, and
+      without it the button's text would read "Add a star0". */}
+  <span data-like-word>{first.words}</span>{' '}<span data-like-count>0</span>
 </button>
 
 <style>
@@ -43,11 +51,13 @@ const { id } = Astro.props;
 </style>
 
 <script>
+  import { likeLabel } from '../lib/like-label';
   import { track } from '../lib/track';
 
   const button = document.querySelector<HTMLButtonElement>('[data-like]');
+  const word = button?.querySelector<HTMLElement>('[data-like-word]');
   const number = button?.querySelector<HTMLElement>('[data-like-count]');
-  if (button && number) {
+  if (button && word && number) {
     const id = button.dataset.like!;
     const url = `/api/likes?id=${encodeURIComponent(id)}`;
     const saved = `liked:${id}`;
@@ -61,12 +71,13 @@ const { id } = Astro.props;
       }
     };
 
-    // The visible label is always the number, so a like changes no widths around it.
+    // The words and the count the button shows, and the spoken name that goes with them.
     const show = (count: number, liked: boolean) => {
+      const { words, name } = likeLabel(count, liked);
+      word.textContent = words;
       number.textContent = String(count);
       button.setAttribute('aria-pressed', String(liked));
-      const likes = count === 1 ? '1 like' : `${count} likes`;
-      button.setAttribute('aria-label', liked ? `You liked this post. ${likes}.` : `Like this post. ${likes}.`);
+      button.setAttribute('aria-label', name);
     };
 
     const request = async (method: 'GET' | 'POST') => {

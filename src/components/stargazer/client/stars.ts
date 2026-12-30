@@ -1,11 +1,8 @@
-// Likes as stars. The site's own like button (LikeButton.astro, untouched) keeps
-// doing the counting; this script only reads it. It gives the button its words ("Add a
-// star"), rewrites its spoken label to match, and draws one star for each like in a small
-// patch of sky in the reader's side pane. The patch holds its place from the first paint,
-// empty, so the outline under it does not jump when the count arrives a moment later.
-//
-// If the idea is kept, the wording moves into LikeButton.astro and this file shrinks to
-// the drawing.
+// Likes as stars. The site's own like button (LikeButton.astro) does the counting and
+// carries the words ("Add a star"); this script only reads it, and draws one star for each
+// like in a small patch of sky in the reader's side pane. The patch holds its place from
+// the first paint, empty, so the outline under it does not jump when the count arrives a
+// moment later.
 const button = document.querySelector<HTMLButtonElement>('[data-like]');
 const count = button?.querySelector<HTMLElement>('[data-like-count]');
 const pane = document.querySelector<HTMLElement>('[data-stars]');
@@ -13,10 +10,6 @@ const plate = pane?.querySelector<HTMLElement>('[data-stars-plate]');
 const caption = pane?.querySelector<HTMLElement>('[data-stars-count]');
 
 if (button && count) {
-  const word = document.createElement('span');
-  word.className = 'vs-like-word';
-  button.append(word);
-
   // The same stars in the same places on every visit: positions come from the post's id.
   const seed = (text: string) => {
     let h = 2166136261;
@@ -68,22 +61,10 @@ if (button && count) {
     drawnMine = mine;
   };
 
+  // The button is only read here, never written, so this observer cannot wake itself.
   const sync = () => {
     const total = Number(count.textContent) || 0;
     const mine = button.getAttribute('aria-pressed') === 'true';
-    // Written only when it changes, or this observer would wake itself for ever.
-    const words = mine ? 'Star added' : 'Add a star';
-    if (word.textContent !== words) word.textContent = words;
-    const label = button.getAttribute('aria-label') ?? '';
-    if (/like/i.test(label)) {
-      button.setAttribute(
-        'aria-label',
-        label
-          .replace('You liked this post', 'You added a star to this post')
-          .replace('Like this post', 'Add a star to this post')
-          .replace(/(\d+) likes?/, (_, n: string) => (n === '1' ? '1 star' : `${n} stars`)),
-      );
-    }
     if (!button.hidden) draw(total, mine);
   };
 
