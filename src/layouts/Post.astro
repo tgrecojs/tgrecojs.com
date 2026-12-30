@@ -8,7 +8,6 @@ import Reader from '../components/stargazer/Reader.astro';
 import Webring from '../components/Webring.astro';
 import Window from '../components/stargazer/Window.astro';
 import { formatDate, getPosts, minutesRead, type Post } from '../lib/posts';
-import { signatureOf } from '../components/stargazer/signatures';
 import { site } from '../site';
 
 interface Props {
@@ -26,11 +25,6 @@ const url = new URL(`/posts/${post.id}`, Astro.site).href;
 const minutes = minutesRead(post);
 // The title bar shows the post as the file it is: "posts/<name>.mdx".
 const file = post.filePath?.replace(/^.*src\/content\//, '') ?? `posts/${post.id}`;
-// "name :: Type -> Type": the name, then the rest, so the pane can set them apart.
-const signature = signatureOf(post);
-const cut = signature?.search(/ (::|=)/) ?? -1;
-const sigName = signature && cut > 0 ? signature.slice(0, cut) : undefined;
-const sigType = signature && cut > 0 ? signature.slice(cut + 1) : undefined;
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -87,18 +81,6 @@ const jsonLd = {
         }
         <dt>Length</dt>
         <dd>{minutes} min read</dd>
-        {
-          sigName && (
-            <>
-              <dt>Type</dt>
-              <dd class="vs-sig">
-                <code>
-                  <b>{sigName}</b> {sigType}
-                </code>
-              </dd>
-            </>
-          )
-        }
         {
           series && (
             <>

@@ -17,8 +17,7 @@
 /* ─── Softer and Observatory share their type, their rounded details and their buttons ─── */
 html.vs:is([data-style="soft"], [data-style="glass"]) {
   /* Labels on the furniture are set in the text face. Mono stays where the letters are data
-     or code: dates and lengths, file paths, type signatures, keys, the terminal, the names
-     on the star map. Longhands, not `font`, so figures that line up stay lined up. */
+     or code: dates and lengths, file paths, keys, the terminal, the names on the star map. Longhands, not `font`, so figures that line up stay lined up. */
   .vs-bar, .vs-drop button, .vs-status, .vs-icon, .vs-info dl, .vs-stars-count, .vs-check, .vs-btn, .vs-colophon,
   .vs-gaze, .vs-game-hud, .vs-game-banner, .vs-skip, .vs-scores ol, .vs-over-form input, .vs-over-score b {
     font-family: var(--f-body); letter-spacing: 0;
@@ -26,7 +25,6 @@ html.vs:is([data-style="soft"], [data-style="glass"]) {
   .vs-bar, .vs-drop button, .vs-btn, .vs-gaze, .vs-game-hud, .vs-game-banner { font-size: .875rem; }
   .vs-status, .vs-icon, .vs-info dl, .vs-stars-count, .vs-colophon { font-size: .8125rem; }
   .vs-check, .vs-scores ol { font-size: .9375rem; }
-  .vs-info dd.vs-sig { font-family: var(--f-mono); font-size: .75rem; }
   /* Small headings: sentence case at the text face's own spacing, not tracked capitals. */
   .vs-files-head, .vs-pane-h, .vs-tonight dt, .vs-place legend, .vs-scores h3, .vs-over-score span, .vs-toc-mobile summary {
     font-family: var(--f-body); font-size: .8125rem; letter-spacing: 0; text-transform: none;
@@ -57,7 +55,7 @@ html.vs:is([data-style="soft"], [data-style="glass"]) {
   .vs-drop button { padding-inline: .65rem; border-radius: 5px; }
   .vs-drop-rule { margin: .3rem .35rem; border-top: 1px solid var(--rule); }
   .vs-icon span, .vs-scores li { border-radius: 5px; }
-  .vs-toc a, .vs-skip, .vs-info dd.vs-sig { border-radius: 6px; }
+  .vs-toc a, .vs-skip { border-radius: 6px; }
   .vs-meter { padding: 2px; border-radius: 999px; }
   .vs-meter i { border-radius: 999px; }
 
