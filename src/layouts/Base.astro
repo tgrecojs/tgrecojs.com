@@ -160,7 +160,6 @@ const siteJsonLd = {
     <meta name="twitter:creator" content={site.handle} />
     <script type="application/ld+json" set:html={JSON.stringify(siteJsonLd)} />
     <slot name="head" />
-    <Analytics />
     {import.meta.env.PROD && (
       <script
         is:inline
@@ -225,6 +224,11 @@ const siteJsonLd = {
         addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));
       }
     </script>
+    {/* Both of these draw a custom element, which may not sit in <head>: a browser that meets
+        one there ends the head on the spot, and everything after it lands in <body>, the
+        stylesheets Astro adds last included. A stylesheet in <body> does not hold back the
+        first paint on an iPhone, so the page flashed unstyled. Keep them down here. */}
+    <Analytics />
     <SpeedInsights />
   </body>
 </html>
