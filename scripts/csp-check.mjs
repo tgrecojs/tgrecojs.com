@@ -39,7 +39,10 @@ export const checkInlineScripts = async (dist, pages) => {
     const sources = scriptSources(rules, path);
     if (!sources) throw new Error(`vercel.json sends no Content-Security-Policy with a script-src for ${path}`);
     if (sources.includes("'unsafe-inline'")) continue;
-    const html = await readFile(new URL(`.${path}/index.html`, dist), 'utf8');
+    // Astro writes the not-found page as /404.html, not /404/index.html.
+    const html = await readFile(new URL(`.${path}/index.html`, dist), 'utf8').catch(() =>
+      readFile(new URL(`.${path}.html`, dist), 'utf8'),
+    );
     for (const script of inlineScripts(html)) {
       const hash = hashOf(script);
       if (!sources.includes(hash)) blocked.set(hash, [...(blocked.get(hash) ?? []), path]);

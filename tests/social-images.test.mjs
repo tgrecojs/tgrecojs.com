@@ -15,7 +15,7 @@ test('every published article advertises a decodable large social image', async 
   const links = [...rss.matchAll(/<link>(https:\/\/tgrecojs\.com\/posts\/[^<]+)<\/link>/g)];
   assert.ok(links.length > 0, 'must verify published posts');
   for (const [, link] of links) {
-    const slug = new URL(link).pathname.replace(/\/$/, '').split('/').pop();
+    const slug = new URL(link).pathname.replace(/^\/posts\/|\/$/g, '');
     const html = await readFile(new URL(`posts/${slug}/index.html`, dist), 'utf8');
     const expected = `https://tgrecojs.com/og/${slug}.png`;
     assert.equal(meta(html, 'og:image'), expected, `${slug}: Open Graph image`);
@@ -33,7 +33,7 @@ test('every published article advertises a decodable large social image', async 
     assert.equal(image.height, 630);
     assert.ok(bytes.length < 1_000_000, `${slug}: image should stay below 1 MB`);
   }
-  const images = (await readdir(new URL('og/', dist))).filter((f) => f !== 'home.png');
+  const images = (await readdir(new URL('og/', dist), { recursive: true })).filter((f) => f.endsWith('.png') && f !== 'home.png');
   assert.equal(images.length, links.length, 'only published posts get images');
   assert.ok(!images.includes('ts-sandbox-fixture.png'), 'draft fixture stays private');
 });

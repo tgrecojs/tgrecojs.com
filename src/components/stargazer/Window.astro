@@ -1,0 +1,86 @@
+---
+// One desktop window: a title bar (a minimize box, the title between two runs of dots,
+// optionally a close box and a larger-text box), the body, and a status bar when the page
+// fills the `status` slot. client/windows.ts wires the boxes and the dragging.
+interface Props {
+  id: string;
+  title: string;
+  /** The title is a heading unless the body brings its own (the intro's and the post's h1). */
+  titleAs?: 'h2' | 'p';
+  as?: 'section' | 'article';
+  class?: string;
+  /** The window can be moved by its title bar (with a mouse, on a wide screen). */
+  drag?: boolean;
+  /** Adds the larger-text box (the reader window). */
+  zoom?: boolean;
+  /** The id of the element that names the window, when it is not the title bar. */
+  labelledby?: string;
+  /** A file path in the title bar: set as written, not in capitals. */
+  fileTitle?: boolean;
+  /** Adds a close box that leads to this address (the reader window: back to the desktop). */
+  close?: string;
+  /** What the close box is called, for a screen reader. */
+  closeLabel?: string;
+}
+const {
+  id,
+  title,
+  titleAs: Title = 'h2',
+  as: Tag = 'section',
+  class: className,
+  drag = false,
+  zoom = false,
+  labelledby,
+  fileTitle = false,
+  close,
+  closeLabel = 'Close this window and go back to the desktop',
+} = Astro.props;
+---
+
+<Tag
+  id={id}
+  class:list={['vs-win', className]}
+  aria-labelledby={labelledby ?? `${id}-title`}
+  data-win
+  data-drag={drag ? '' : undefined}
+>
+  <header class="vs-titlebar" data-win-bar>
+    {
+      close && (
+        <a class="vs-box" href={close} data-win-close aria-label={closeLabel}>
+          <svg viewBox="0 0 8 8" aria-hidden="true" focusable="false"><path d="M1 1l6 6M7 1 1 7" /></svg>
+        </a>
+      )
+    }
+    <button
+      type="button"
+      class="vs-box"
+      data-win-shade
+      aria-expanded="true"
+      aria-controls={`${id}-body`}
+      aria-label={`Minimize the ${title} window`}
+    >
+      <svg viewBox="0 0 8 8" aria-hidden="true" focusable="false"><path d="M0 4h8" /></svg>
+    </button>
+    <span class="vs-dots" aria-hidden="true"></span>
+    <Title id={`${id}-title`} class:list={['vs-title', fileTitle && 'vs-title-file']}>{title}</Title>
+    <span class="vs-dots" aria-hidden="true"></span>
+    {
+      zoom && (
+        <button type="button" class="vs-box vs-box-zoom" data-win-zoom aria-pressed="false" aria-label="Larger text">
+          <svg viewBox="0 0 8 8" aria-hidden="true" focusable="false"><path d="M4 0v8M0 4h8" /></svg>
+        </button>
+      )
+    }
+  </header>
+  <div class="vs-win-body" id={`${id}-body`}>
+    <slot />
+  </div>
+  {
+    Astro.slots.has('status') && (
+      <footer class="vs-status">
+        <slot name="status" />
+      </footer>
+    )
+  }
+</Tag>

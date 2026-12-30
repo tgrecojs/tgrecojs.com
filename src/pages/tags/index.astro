@@ -1,35 +1,73 @@
 ---
+// Every tag, as a file window of folders: one row per tag with the newest posts inside it,
+// how many posts it holds and the date of the newest. A row opens the tag's own page.
 import Base from '../../layouts/Base.astro';
-import { getCollection } from 'astro:content';
+import Webring from '../../components/Webring.astro';
+import Window from '../../components/stargazer/Window.astro';
+import { formatDate, getPosts, tagCounts } from '../../lib/posts';
 
-const posts = await getCollection('posts', ({ data }) => import.meta.env.DEV || !data.draft);
-const counts = new Map<string, number>();
-for (const post of posts) for (const tag of post.data.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
-const tags = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+// Newest first, so each tag's posts are too.
+const posts = await getPosts();
+const tags = tagCounts(posts).map(([tag, count]) => ({
+  tag,
+  count,
+  posts: posts.filter((post) => post.data.tags.includes(tag)),
+}));
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 ---
 
 <Base
   title="Browse posts by tag"
   description="Browse Thomas Greco's posts by topic: every tag used on tgrecojs.com, with the number of posts filed under each."
 >
-  <header class="head">
-    <h1>Tags</h1>
-  </header>
-  <ul class="list">
-    {
-      tags.map(([tag, n]) => (
-        <li>
-          <a href={`/tags/${tag}`} class="tag">{tag}</a>
-          <span class="mono">{n}</span>
-        </li>
-      ))
-    }
-  </ul>
-</Base>
+  <div class="vs-shelf vs-shelf-top">
+    <div class="vs-windows">
+      <Window id="readme" title="Read Me" titleAs="p" labelledby="vs-intro" class="vs-w-readme" drag>
+        <div class="vs-readme">
+          <h1 id="vs-intro">Tags</h1>
+          <p>{plural(tags.length, 'tag')} across {plural(posts.length, 'post')}. Open one to see what is filed under it.</p>
+        </div>
+      </Window>
 
-<style>
-  .head { margin-top: 3.5rem; padding-bottom: 1rem; border-bottom: 1.5px solid var(--ink); }
-  h1 { font-family: var(--f-display); font-weight: 600; font-optical-sizing: auto; font-size: var(--fs-6); margin: 0; letter-spacing: -.015em; }
-  .list { list-style: none; padding: 0; margin: 1.5rem 0 0; display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; }
-  .list li { display: inline-flex; align-items: center; gap: .4rem; }
-</style>
+      <Window id="posts" title="tags/" fileTitle class="vs-w-posts" drag>
+        {tags.length === 0 && <p class="vs-empty">Nothing tagged yet.</p>}
+        {
+          tags.length > 0 && (
+            <div class="vs-files vs-folders">
+              <div class="vs-files-head" aria-hidden="true">
+                <span>Name</span>
+                <span>Posts</span>
+                <span class="vs-file-len">Newest</span>
+              </div>
+              <ol>
+                {tags.map(({ tag, count, posts: tagged }) => (
+                  <li>
+                    <div class="vs-file-name">
+                      <a href={`/tags/${tag}`}>{tag}</a>
+                      <p>
+                        {tagged.slice(0, 3).map((post) => post.data.title).join(' · ')}
+                        {count > 3 && ` · and ${count - 3} more`}
+                      </p>
+                    </div>
+                    <span class="vs-file-date">{plural(count, 'post')}</span>
+                    <time class="vs-file-len" datetime={tagged[0].data.pubDate.toISOString()}>
+                      {formatDate(tagged[0].data.pubDate)}
+                    </time>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )
+        }
+        <Fragment slot="status">
+          <span>{plural(tags.length, 'tag')}</span>
+          <span>Most used first</span>
+        </Fragment>
+      </Window>
+
+      <Window id="ring" title="Webring" class="vs-w-ring" drag>
+        <Webring />
+      </Window>
+    </div>
+  </div>
+</Base>

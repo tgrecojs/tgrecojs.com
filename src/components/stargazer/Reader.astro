@@ -1,0 +1,116 @@
+---
+// The reader: one window that fills the desktop, for a page of text (a post, a notice).
+// Its title bar, a file name, stays under the menu bar as the page scrolls. A left pane
+// holds the page's details and its outline; the document sits in the right pane, with
+// code, tables and sandboxes sharing the text's edges. A status bar along the bottom of
+// the screen shows the section and how far through the reader is. The box at the right of
+// the title bar sets the text larger; the box at the left closes the page.
+//
+// Slots: `info` (the <dt>/<dd> rows of the Info list), `side` (more sections for the left
+// pane, above the outline), `before` (between the heading and the text), the default slot
+// (the text), `after` (under the text) and `status` (the right-hand end of the status bar).
+import Window from './Window.astro';
+
+interface Props {
+  /** The file name shown in the title bar. */
+  file: string;
+  title: string;
+  /** The standfirst under the title. */
+  lede?: string;
+  /** From the page's Markdown. The h2s become the outline. */
+  headings?: { depth: number; slug: string; text: string }[];
+  /** What the close box is called, for a screen reader. */
+  closeLabel?: string;
+  /** The estimated reading time. Post.astro reads it back to send "read-to-end". */
+  minutes?: number;
+}
+const { file, title, lede, headings = [], closeLabel, minutes } = Astro.props;
+const contents = headings.filter((h) => h.depth === 2);
+---
+
+<Window
+  as="article"
+  id="reader"
+  title={file}
+  titleAs="p"
+  fileTitle
+  labelledby="vs-doc-title"
+  class="vs-reader"
+  zoom
+  close="/"
+  closeLabel={closeLabel}
+>
+  <div class="vs-reader-body">
+    <div class="vs-side">
+      <div class="vs-side-in">
+        <section class="vs-info" aria-labelledby="vs-info-h">
+          <p id="vs-info-h" class="vs-pane-h">Info</p>
+          <dl>
+            <slot name="info" />
+          </dl>
+        </section>
+
+        <slot name="side" />
+
+        {
+          contents.length > 1 && (
+            <nav class="vs-toc" aria-labelledby="vs-toc-h" data-toc>
+              <p id="vs-toc-h" class="vs-pane-h">Outline</p>
+              <ol>
+                {contents.map((h) => (
+                  <li>
+                    <a href={`#${h.slug}`}>{h.text}</a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          )
+        }
+        {
+          contents.length > 1 && (
+            <details class="vs-toc-mobile">
+              <summary>Outline</summary>
+              <ol data-toc>
+                {contents.map((h) => (
+                  <li>
+                    <a href={`#${h.slug}`}>{h.text}</a>
+                  </li>
+                ))}
+              </ol>
+            </details>
+          )
+        }
+      </div>
+    </div>
+
+    <div class="vs-doc">
+      <div class="vs-doc-in">
+        <header class="vs-doc-head">
+          <h1 id="vs-doc-title">{title}</h1>
+          {lede && <p class="vs-lede">{lede}</p>}
+        </header>
+
+        <slot name="before" />
+
+        <div class="prose" data-prose data-minutes={minutes}>
+          <slot />
+        </div>
+
+        <slot name="after" />
+      </div>
+    </div>
+  </div>
+
+  <Fragment slot="status">
+    <span class="vs-progress">
+      <span data-toc-status>0%</span>
+      <span class="vs-meter" aria-hidden="true"><i></i></span>
+    </span>
+    <span><slot name="status" /></span>
+  </Fragment>
+</Window>
+
+<script>
+  import './client/reader';
+  import './client/outline';
+</script>

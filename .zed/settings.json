@@ -1,0 +1,8 @@
+// Prettier's MDX parser escapes multi-line {/* */} comments, which breaks the page.
+// Zed opens .mdx as Markdown, or as MDX when the MDX extension is installed.
+{
+  "languages": {
+    "Markdown": { "format_on_save": "off" },
+    "MDX": { "format_on_save": "off" }
+  }
+}

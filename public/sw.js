@@ -4,7 +4,7 @@
    - Pages: network first, fall back to the cached copy, then to /offline.
    - Everything else same-origin (images, figures): stale-while-revalidate.
    Bump VERSION to drop old caches on the next deploy. */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = `tgrecojs-${VERSION}`;
 const PRECACHE = ['/', '/offline', '/favicon.svg'];
 

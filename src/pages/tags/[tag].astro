@@ -1,32 +1,69 @@
 ---
+// One tag: its posts in a file window, as the home page lists them, beside a short window
+// that names the tag and one that holds every tag, so a reader can step to another.
 import Base from '../../layouts/Base.astro';
-import { getCollection } from 'astro:content';
-import PostList from '../../components/PostList.astro';
-import { tagDescription } from '../../lib/posts';
+import FileList from '../../components/stargazer/FileList.astro';
+import Webring from '../../components/Webring.astro';
+import Window from '../../components/stargazer/Window.astro';
+import { getPosts, tagCounts, tagDescription } from '../../lib/posts';
 
 export async function getStaticPaths() {
-  const posts = await getCollection('posts', ({ data }) => import.meta.env.DEV || !data.draft);
-  const tags = new Set(posts.flatMap((p) => p.data.tags));
-  return [...tags].map((tag) => ({
+  // Newest first, so each tag's posts are too.
+  const posts = await getPosts();
+  const tags = tagCounts(posts);
+  return tags.map(([tag]) => ({
     params: { tag },
-    props: { posts: posts.filter((p) => p.data.tags.includes(tag)).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()) },
+    props: { posts: posts.filter((p) => p.data.tags.includes(tag)), tags },
   }));
 }
 
 const { tag } = Astro.params;
-const { posts } = Astro.props;
+const { posts, tags } = Astro.props;
+const drafts = posts.filter((p) => p.data.draft).length;
 ---
 
 <Base title={`Posts tagged “${tag}”`} description={tagDescription(tag, posts)}>
-  <header class="head">
-    <p class="mono"><a href="/tags">All tags</a></p>
-    <h1>{tag}</h1>
-  </header>
-  <PostList posts={posts} />
-</Base>
+  <div class="vs-shelf">
+    <div class="vs-windows">
+      <Window id="readme" title="Tag" titleAs="p" labelledby="vs-intro" class="vs-w-readme" drag>
+        <div class="vs-readme">
+          <h1 id="vs-intro" class="vs-tag-name">{tag}</h1>
+          <p>{posts.length === 1 ? 'One post is' : `${posts.length} posts are`} filed under this tag.</p>
+        </div>
+      </Window>
 
-<style>
-  .head { margin: 3.5rem 0 1.75rem; padding-bottom: 1rem; border-bottom: 1.5px solid var(--ink); }
-  .head p { margin: 0 0 .5rem; }
-  h1 { font-family: var(--f-mono); font-weight: 600; font-size: var(--fs-5); margin: 0; }
-</style>
+      <Window id="posts" title={`tags/${tag}`} fileTitle class="vs-w-posts" drag>
+        <FileList posts={posts} />
+        <Fragment slot="status">
+          <span>
+            {posts.length} {posts.length === 1 ? 'item' : 'items'}{drafts > 0 && `, ${drafts} in draft`}
+          </span>
+          <span>Newest first</span>
+        </Fragment>
+      </Window>
+
+      <Window id="tags" title="Tags" class="vs-w-tags" drag>
+        <ul class="vs-tagcloud">
+          {
+            tags.map(([name, count]) => (
+              <li>
+                <a class="tag" href={`/tags/${name}`} aria-current={name === tag ? 'page' : undefined}>
+                  {name}
+                  <span>
+                    {count}
+                    <span class="vs-sr"> {count === 1 ? 'post' : 'posts'}</span>
+                  </span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <Fragment slot="status"><a href="/tags">All tags, as a list</a></Fragment>
+      </Window>
+
+      <Window id="ring" title="Webring" class="vs-w-ring" drag>
+        <Webring />
+      </Window>
+    </div>
+  </div>
+</Base>

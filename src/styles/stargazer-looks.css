@@ -1,0 +1,230 @@
+/* Three other looks for the desktop's furniture (windows, bars, buttons, labels), beside
+   the first one in stargazer.css. Base.astro puts one on <html> as data-style: that is the
+   look the site ships. In `astro dev` the "Style" switch at the foot of the page
+   (StylePicker.astro) tries the others.
+
+     soft    Softer        rounded corners, one outline a window with hairlines inside it,
+                           a soft shadow, flat buttons, labels in the text face
+     thin    Thinner       the first look drawn with a finer pen: 1px lines, no bevels,
+                           a shorter shadow. Shapes and type are untouched.
+     glass   Observatory   panes of frosted glass on the sky: no outlines at all, labels in
+                           the text face
+
+   Each look is mostly a list of the settings stargazer.css draws with. The choice is still
+   open between Softer and Observatory; once it is made, that look gets folded into
+   stargazer.css, and this file and the switch go. */
+
+/* ─── Softer and Observatory share their type, their rounded details and their buttons ─── */
+html.vs:is([data-style="soft"], [data-style="glass"]) {
+  /* Labels on the furniture are set in the text face. Mono stays where the letters are data
+     or code: dates and lengths, file paths, type signatures, keys, the terminal, the names
+     on the star map. Longhands, not `font`, so figures that line up stay lined up. */
+  .vs-bar, .vs-drop button, .vs-status, .vs-icon, .vs-info dl, .vs-stars-count, .vs-check, .vs-btn, .vs-colophon,
+  .vs-gaze, .vs-game-hud, .vs-game-banner, .vs-skip, .vs-scores ol, .vs-over-form input, .vs-over-score b {
+    font-family: var(--f-body); letter-spacing: 0;
+  }
+  .vs-bar, .vs-drop button, .vs-btn, .vs-gaze, .vs-game-hud, .vs-game-banner { font-size: .875rem; }
+  .vs-status, .vs-icon, .vs-info dl, .vs-stars-count, .vs-colophon { font-size: .8125rem; }
+  .vs-check, .vs-scores ol { font-size: .9375rem; }
+  .vs-info dd.vs-sig { font-family: var(--f-mono); font-size: .75rem; }
+  /* Small headings: sentence case at the text face's own spacing, not tracked capitals. */
+  .vs-files-head, .vs-pane-h, .vs-tonight dt, .vs-place legend, .vs-scores h3, .vs-over-score span, .vs-toc-mobile summary {
+    font-family: var(--f-body); font-size: .8125rem; letter-spacing: 0; text-transform: none;
+  }
+  /* Title bars are the exception: every window's name stays in mono, set as written like
+     the file name on a post's window, so a title bar reads the same on every page. */
+  .vs-title { letter-spacing: .01em; text-transform: none; }
+  .vs-files-head, .vs-pane-h, .vs-tonight dt, .vs-place legend, .vs-scores h3, .vs-over-score span { color: var(--ink-2); }
+  /* The "Length" heading shares a class with the lengths under it, which stay in mono. */
+  .vs-files-head span { font: inherit; letter-spacing: inherit; color: inherit; }
+
+  /* The parts of a window that reach its corners follow them. */
+  .vs-titlebar { border-radius: var(--r-win-in) var(--r-win-in) 0 0; }
+  [data-shaded] > .vs-titlebar { border-radius: var(--r-win-in); }
+  .vs-win > .vs-status, .vs-float > .vs-term-body { border-radius: 0 0 var(--r-win-in) var(--r-win-in); }
+
+  /* Menu-bar items and menu rows light up as rounded chips, not full-height blocks. */
+  .vs-menu { margin-block: 3px; border-radius: 6px; }
+  .vs-bar #theme-toggle { height: auto; margin-block: 3px; border-radius: 6px; }
+  @media (pointer: coarse) { .vs-menu, .vs-bar #theme-toggle { margin-block: 1px; } }
+  /* The chip is drawn inset; what a pointer or a finger hits still fills the bar's height. */
+  .vs-menu, .vs-bar #theme-toggle { position: relative; }
+  .vs-menu::after, .vs-bar #theme-toggle::after { content: ""; position: absolute; inset: -3px 0; }
+  @media (pointer: coarse) { .vs-menu::after, .vs-bar #theme-toggle::after { inset: -1px 0; } }
+  .vs-menu[aria-current] { box-shadow: none; }
+  .vs-menu[aria-current]:not(:hover, :focus-visible, :active) { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+  .vs-drop { margin-top: 5px; padding: .3rem; }
+  .vs-drop button { padding-inline: .65rem; border-radius: 5px; }
+  .vs-drop-rule { margin: .3rem .35rem; border-top: 1px solid var(--rule); }
+  .vs-icon span, .vs-scores li { border-radius: 5px; }
+  .vs-toc a, .vs-skip, .vs-info dd.vs-sig { border-radius: 6px; }
+  .vs-meter { padding: 2px; border-radius: 999px; }
+  .vs-meter i { border-radius: 999px; }
+
+  /* A ticked box shows a tick: the cross is the close box's sign. Two short strokes drawn
+     in the paper colour on an ink square. */
+  .vs-check input[type="checkbox"]:checked {
+    background:
+      linear-gradient(45deg, transparent calc(50% - 1px), var(--paper) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)) 2.5px 6px / 4px 4px no-repeat,
+      linear-gradient(-45deg, transparent calc(50% - 1px), var(--paper) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)) 5.5px 3.5px / 6.5px 6.5px no-repeat,
+      var(--ink);
+  }
+
+  /* One effect a button: its fill. It darkens under the pointer and again when pressed. */
+  .vs-btn { background: var(--btn-fill); transition: background-color 150ms ease-out; }
+  .vs-btn:active { background: var(--btn-fill-down); }
+  .vs-btn-main, .vs-btn-main:active { background: var(--ink); }
+  @media (hover: hover) and (pointer: fine) {
+    .vs-btn:not(.vs-btn-main, :active):hover { background: var(--btn-fill-over); }
+    .vs-btn-main:not(:active):hover { background: color-mix(in srgb, var(--ink) 86%, var(--paper)); }
+  }
+  @media (prefers-reduced-motion: reduce) { .vs-btn { transition: none; } }
+}
+
+/* ─── Softer ─── */
+html.vs[data-style="soft"] {
+  /* The live site's own corner for buttons, which the first look squared off. */
+  --control-radius: 6px;
+  --r-win: 10px; --r-win-in: 8.5px; --r-ctl: 6px; --r-box: 4px; --r-in: 6px;
+  &, .vs-sky {
+    /* A window keeps its one ink outline. Every line inside it is a hairline. */
+    --inset-line: 1px solid var(--rule);
+    --seam: 1px solid var(--rule);
+    --bar-line: 1px solid var(--rule);
+    /* A soft shadow under the window in place of the hard cobalt block beside it. */
+    --win-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 16px 36px -14px rgba(0, 0, 0, .6);
+    --win-lift: 0 2px 4px rgba(0, 0, 0, .3), 0 28px 52px -16px rgba(0, 0, 0, .7);
+    --pane-shadow: 0 16px 36px -14px rgba(0, 0, 0, .7);
+    --bevel: none; --btn-shade: none; --btn-down: none; --btn-move: 0 1px;
+    --key-shade: 0 1.5px 0 var(--ink);
+    --btn-fill: var(--paper-2);
+    --btn-fill-over: color-mix(in srgb, var(--ink) 8%, var(--paper-2));
+    --btn-fill-down: color-mix(in srgb, var(--ink) 15%, var(--paper-2));
+  }
+  .vs-dots { opacity: .45; }
+  .vs-gaze, .vs-game-banner, .vs-game-paused { border-width: 1px; }
+  .vs-game-hud { border-bottom-width: 1px; }
+}
+
+/* ─── Thinner ─── */
+html.vs[data-style="thin"] {
+  --control-border: 1px solid var(--ink);
+  &, .vs-sky {
+    --win-line: 1px solid var(--ink);
+    --ctl-line: 1px solid var(--ink);
+    --inset-line: 1px solid var(--ink);
+    --seam: 1px solid var(--ink);
+    --bar-line: 1px solid var(--ink);
+    --win-shadow: 4px 4px 0 var(--shadow);
+    --win-lift: 7px 7px 0 var(--shadow);
+    --pane-shadow: 4px 4px 0 #2f55d4;
+    --bevel: none; --btn-shade: none; --btn-down: none; --btn-move: 0 0; --key-shade: none;
+  }
+  /* With no bevel to sink, a pressed button turns to ink. */
+  .vs-btn:active { background: var(--ink); color: var(--paper); }
+  .vs-btn-main:active { background: var(--paper-2); color: var(--ink); }
+  /* A finer pen writes a lighter label. */
+  .vs-title, .vs-files-head, .vs-btn, .vs-keys kbd { font-weight: 500; }
+  .vs-box svg { stroke-width: 1; }
+  .vs-drop { margin-top: 1px; }
+  .vs-drop-rule { border-top-width: 1px; }
+  .vs-menu[aria-current] { box-shadow: inset 0 -2px 0 var(--ink); }
+  .vs-meter { padding: 1px; }
+  .vs-gaze, .vs-game-banner, .vs-game-paused { border-width: 1px; }
+  .vs-game-hud { border-bottom-width: 1px; }
+  /* The site's own pieces inside a window, drawn with the same pen. */
+  pre.astro-code, .prose table, .prose img, .prose > .katex, .prose li > .katex { border-width: 1px; box-shadow: 2px 2px 0 var(--shadow); }
+  .prose th { border-bottom-width: 1px; }
+  .prose hr, .prose .footnotes { border-top-width: 1px; }
+  .dot { border-width: 1px; }
+}
+
+/* ─── Observatory ─── */
+html.vs[data-style="glass"] {
+  --control-radius: 8px;
+  --control-border: 1px solid color-mix(in srgb, var(--ink) 38%, transparent);
+  --r-win: 14px; --r-win-in: 14px; --r-ctl: 8px; --r-box: 5px; --r-in: 8px;
+  /* How solid a pane is. Frost in the light theme, where small grey text needs a pale
+     ground under it; smoke in the dark one. The ring is the hairline round a pane. */
+  --glass: 94%; --ring: rgba(15, 23, 38, .12);
+  &, .vs-sky {
+    --win-line: 0 solid transparent;
+    /* A box to tick and a field to type in keep an edge: that is how they are found. */
+    --ctl-line: 1px solid color-mix(in srgb, var(--ink) 45%, transparent);
+    --inset-line: 1px solid var(--ring);
+    --seam: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+    --bar-line: 0 solid transparent;
+    --win-fill: color-mix(in srgb, var(--paper) var(--glass), transparent);
+    --bar-fill: transparent;
+    --menu-fill: color-mix(in srgb, var(--paper) var(--glass), transparent);
+    --win-shadow: 0 0 0 1px var(--ring), 0 24px 60px -26px rgba(0, 0, 0, .75);
+    --win-lift: 0 0 0 1px var(--ring), 0 36px 72px -24px rgba(0, 0, 0, .85);
+    --pane-shadow: 0 0 0 1px rgba(255, 255, 255, .1), 0 24px 60px -26px rgba(0, 0, 0, .75);
+    --bevel: none; --btn-shade: none; --btn-down: none; --btn-move: 0 0; --key-shade: none;
+    --btn-fill: color-mix(in srgb, var(--ink) 10%, transparent);
+    --btn-fill-over: color-mix(in srgb, var(--ink) 16%, transparent);
+    --btn-fill-down: color-mix(in srgb, var(--ink) 23%, transparent);
+  }
+
+  .vs-bar, .vs-win, .vs-about, .vs-drop {
+    -webkit-backdrop-filter: blur(18px) saturate(1.25); backdrop-filter: blur(18px) saturate(1.25);
+  }
+  .vs-bar { box-shadow: 0 1px 0 var(--ring); }
+  /* The menu hangs inside the bar, so it can only blur the bar: it is made nearly solid. */
+  .vs-drop { --win-fill: color-mix(in srgb, var(--paper) 97%, transparent); }
+  /* The reader is a page of text: nearly solid, and with no blur to redo on every scroll frame. */
+  .vs-reader { --win-fill: color-mix(in srgb, var(--paper) 97%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  /* A bar that stays put while text scrolls under it needs a ground of its own. */
+  .vs-reader > .vs-titlebar, .vs-reader > .vs-status, .vs-about > .vs-titlebar {
+    background: color-mix(in srgb, var(--paper) 86%, transparent);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  }
+  .vs-files-head {
+    background: color-mix(in srgb, var(--paper-2) 82%, transparent);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  }
+  .vs-side { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+
+  /* A title bar is a line of words: no band, no row of dots, and round boxes with no edge. */
+  .vs-dots { visibility: hidden; }
+  .vs-box { width: 18px; height: 18px; border-color: transparent; border-radius: 50%; }
+  .vs-box:not(:active, [aria-pressed="true"], [aria-expanded="false"]) { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+  @media (hover: hover) and (pointer: fine) {
+    .vs-box:not(:active, [aria-pressed="true"], [aria-expanded="false"]):hover { background: color-mix(in srgb, var(--ink) 22%, transparent); }
+  }
+  .vs-btn { border-color: transparent; }
+  .vs-keys kbd { border-color: color-mix(in srgb, var(--ink) 24%, transparent); background: color-mix(in srgb, var(--ink) 7%, transparent); }
+  .vs-meter { border-color: transparent; background: color-mix(in srgb, var(--ink) 12%, transparent); }
+
+  /* The panes that sit on the sky itself: the same glass. */
+  .vs-gaze, .vs-game-banner, .vs-game-paused {
+    border-color: transparent; background: rgba(12, 18, 34, .6); box-shadow: 0 0 0 1px rgba(255, 255, 255, .1);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  }
+  .vs-game-paused { box-shadow: var(--pane-shadow); }
+  .vs-game-hud { border-bottom: 1px solid rgba(255, 255, 255, .1); }
+
+  /* The site's own pieces inside a window: an edge as faint as a pane's, and no cast shadow. */
+  pre.astro-code, .prose table, .prose img, .prose > .katex, .prose li > .katex {
+    border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent); box-shadow: none;
+  }
+  .prose th { border-bottom: 1px solid color-mix(in srgb, var(--ink) 16%, transparent); }
+}
+@media (prefers-color-scheme: dark) {
+  html.vs[data-style="glass"]:not([data-theme="light"]) { --glass: 72%; --ring: rgba(255, 255, 255, .1); }
+}
+html.vs[data-style="glass"][data-theme="dark"] { --glass: 72%; --ring: rgba(255, 255, 255, .1); }
+
+/* Asked for less transparency, or a browser that cannot blur what is behind a pane: the
+   panes are solid. */
+@media (prefers-reduced-transparency: reduce) {
+  html.vs[data-style="glass"] { --glass: 100% !important; }
+  html.vs[data-style="glass"] :is(.vs-bar, .vs-win, .vs-about, .vs-drop, .vs-titlebar, .vs-status, .vs-files-head) {
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  html.vs[data-style="glass"] :is(.vs-reader > .vs-titlebar, .vs-reader > .vs-status, .vs-about > .vs-titlebar) { background: var(--paper); }
+  html.vs[data-style="glass"] .vs-files-head { background: var(--paper-2); }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html.vs[data-style="glass"] { --glass: 97% !important; }
+}

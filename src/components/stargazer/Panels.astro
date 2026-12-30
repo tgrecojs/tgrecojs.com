@@ -1,0 +1,294 @@
+---
+// The desktop's own windows and layers, on every page: About, Tonight's sky, the keyboard
+// list, Meteor Watch (how to play, the score, the game itself), the terminal, the
+// telescope, the bar shown while the windows are away, and the screensaver. All of them
+// are closed until something marked data-open="<name>" or data-do="<name>" asks.
+import Panel from './Panel.astro';
+import { formatDate, getPosts } from '../../lib/posts';
+import { icons } from './icons';
+import { signatureOf } from './signatures';
+import { site } from '../../site';
+
+const posts = await getPosts();
+const telescope = posts.find((p) => p.id === 'telescope');
+// What the terminal knows about the posts. "<" is escaped so no title can end the script.
+const files = JSON.stringify(
+  posts.map((post) => ({
+    id: post.id,
+    title: post.data.title,
+    date: formatDate(post.data.pubDate),
+    draft: post.data.draft,
+    href: `/posts/${post.id}`,
+    sig: signatureOf(post),
+  })),
+).replaceAll('<', '\\u003c');
+---
+
+<Panel id="about" title="About this desktop">
+  <div class="vs-about-body">
+    <span class="vs-about-mark"><Fragment set:html={icons.star} /></span>
+    <div>
+      <p class="vs-about-name">Stargazer OS</p>
+      <p class="mono">{site.name}</p>
+      <p>{site.intro.lead} {site.author}. {site.description}</p>
+      <p>
+        To minimize a window, click the box marked – at the left end of its title bar. Click it again
+        to bring the window back.
+      </p>
+      <p>With a mouse on a wide screen, you can also drag the windows on the desktop by their title bars.</p>
+      <div class="vs-checks">
+        <label class="vs-check">
+          <input type="checkbox" data-meteors-toggle checked />
+          <span>Shooting stars</span>
+        </label>
+        <label class="vs-check">
+          <input type="checkbox" data-lines-toggle />
+          <span>Constellation lines</span>
+        </label>
+        <label class="vs-check">
+          <input type="checkbox" data-saver-toggle checked />
+          <span>Screensaver after 3 idle minutes at home</span>
+        </label>
+        <label class="vs-check">
+          <input type="checkbox" data-keys-toggle checked />
+          <span>Keyboard shortcuts (press ? for the list)</span>
+        </label>
+      </div>
+      <p class="vs-check-note" data-meteors-note hidden>
+        Shooting stars and the screensaver are off while this device asks for reduced motion.
+      </p>
+    </div>
+    <form method="dialog" class="vs-about-actions">
+      <button class="vs-btn" autofocus>OK</button>
+    </form>
+  </div>
+</Panel>
+
+<Panel id="sky" title="Tonight’s sky">
+  <div class="vs-about-body vs-tonight">
+    <span class="vs-tonight-moon" data-moon-icon="56" aria-hidden="true"></span>
+    <div>
+      <p class="vs-about-name" data-moon-name>The moon</p>
+      <p class="mono"><span data-moon-lit></span> · <span data-sky-date></span></p>
+      <dl>
+        <dt>Moon</dt>
+        <dd data-sky-moonpos></dd>
+        <dt>Meteors</dt>
+        <dd data-shower-line></dd>
+        <dt>Stars</dt>
+        <dd>
+          <span class="vs-line" data-sky-view>The stars are drawn where they stand tonight.</span>
+          <span class="vs-line vs-dim" data-sky-also></span>
+          <span class="vs-line vs-dim">Point at the stars to draw a figure, or minimize a window that is in the way.</span>
+        </dd>
+      </dl>
+      <fieldset class="vs-place">
+        <legend>Seen from</legend>
+        <label class="vs-check">
+          <input type="radio" name="vs-place" value="zone" checked />
+          <span>My time zone, as a guess: <span data-place-guess>worked out when the page loads</span></span>
+        </label>
+        <label class="vs-check">
+          <input type="radio" name="vs-place" value="north" />
+          <span>40° north, the same sky for everyone</span>
+        </label>
+        <label class="vs-check">
+          <input type="radio" name="vs-place" value="here" />
+          <span>My own location, if the browser shares it</span>
+        </label>
+        <p class="vs-check-note" data-sky-from></p>
+        <p class="vs-check-note">Worked out on this device; nothing is sent anywhere.</p>
+        <p class="vs-check-note" data-place-status role="status"></p>
+      </fieldset>
+    </div>
+    <div class="vs-about-actions">
+      <button type="button" class="vs-btn" data-do-button="show-sky">Show the sky</button>
+      <form method="dialog"><button class="vs-btn" autofocus>OK</button></form>
+    </div>
+  </div>
+</Panel>
+
+<Panel id="keys" title="Keyboard">
+  <div class="vs-about-body vs-keys">
+    <dl>
+      <dt><kbd>?</kbd></dt>
+      <dd>This list</dd>
+      <dt><kbd>H</kbd></dt>
+      <dd>Home: back to the desktop</dd>
+      <dt><kbd>J</kbd> <kbd>K</kbd></dt>
+      <dd>Down and up: the rows of a list, or the sections of a post</dd>
+      <dt><kbd>Enter</kbd></dt>
+      <dd>Open the row you have moved to</dd>
+      <dt><kbd>N</kbd> <kbd>P</kbd></dt>
+      <dd>The next and the previous post, while reading one</dd>
+      <dt><kbd>T</kbd></dt>
+      <dd>Terminal</dd>
+      <dt><kbd>S</kbd></dt>
+      <dd>Tonight’s sky</dd>
+      <dt><kbd>G</kbd></dt>
+      <dd>Show the sky, and come back</dd>
+      <dt><kbd>Esc</kbd></dt>
+      <dd>Close the window in front</dd>
+    </dl>
+    <label class="vs-check">
+      <input type="checkbox" data-keys-toggle checked />
+      <span>Keyboard shortcuts</span>
+    </label>
+    <form method="dialog" class="vs-about-actions">
+      <button class="vs-btn" autofocus>OK</button>
+    </form>
+  </div>
+</Panel>
+
+<Panel id="game" title="Meteor Watch">
+  <div class="vs-about-body vs-keys vs-play">
+    <p>
+      The windows step aside and you fly the star. Break the meteors, then catch the stardust they
+      leave: each piece draws one more line of a constellation that is really in your sky tonight.
+      Chart every figure in view and the sky turns.
+    </p>
+    <dl>
+      <dt><kbd>←</kbd> <kbd>→</kbd></dt>
+      <dd>Turn</dd>
+      <dt><kbd>↑</kbd></dt>
+      <dd>Push forward</dd>
+      <dt><kbd>Space</kbd></dt>
+      <dd>Fire</dd>
+      <dt><kbd>P</kbd></dt>
+      <dd>Pause, or end the game</dd>
+    </dl>
+    <p class="vs-check-note">A, D and W work too. On a touch screen, four buttons appear.</p>
+    <section class="vs-scores" aria-labelledby="vs-best">
+      <h3 id="vs-best" data-scores-title>Best scores</h3>
+      <ol data-scores="5" hidden></ol>
+      <p class="vs-check-note" data-scores-empty>No scores yet. The first one is yours to set.</p>
+    </section>
+    <div class="vs-about-actions">
+      <form method="dialog"><button class="vs-btn">Not now</button></form>
+      <button type="button" class="vs-btn vs-btn-main" data-game-start autofocus>Start</button>
+    </div>
+  </div>
+</Panel>
+
+<Panel id="game-over" title="Meteor Watch" describedby="vs-over">
+  <div class="vs-about-body vs-keys vs-play">
+    <div class="vs-over" id="vs-over">
+      <p class="vs-over-score"><span>Score</span> <b data-over-score>0</b></p>
+      <p data-over-line></p>
+    </div>
+    <form class="vs-over-form" data-over-form hidden>
+      <label for="vs-player">That makes the list. Your name</label>
+      <div>
+        <input
+          id="vs-player"
+          name="player"
+          type="text"
+          autocomplete="nickname"
+          autocapitalize="words"
+          spellcheck="false"
+          enterkeyhint="done"
+          aria-describedby="vs-over-note vs-over-status"
+        />
+        <button class="vs-btn">Save</button>
+      </div>
+      <p class="vs-check-note" id="vs-over-note" data-over-note></p>
+    </form>
+    <p class="vs-check-note" id="vs-over-status" data-over-status role="status"></p>
+    <section class="vs-scores" aria-labelledby="vs-best-over">
+      <h3 id="vs-best-over" data-scores-title>Best scores</h3>
+      <ol data-scores="10" hidden></ol>
+      <p class="vs-check-note" data-scores-empty>No scores saved yet.</p>
+    </section>
+    <div class="vs-about-actions">
+      <form method="dialog"><button class="vs-btn">Back to the desktop</button></form>
+      <button type="button" class="vs-btn vs-btn-main" data-game-again>Play again</button>
+    </div>
+  </div>
+</Panel>
+
+<Panel id="terminal" title="Terminal" float class="vs-term">
+  <div class="vs-win-body vs-term-body" data-term>
+    <div class="vs-term-out" data-term-out role="log" aria-live="polite" aria-label="Terminal output" tabindex="0"></div>
+    <form class="vs-term-line" data-term-form>
+      <label for="vs-term-in">
+        <span aria-hidden="true">guest@stargazer %</span>
+        <span class="vs-sr">Command</span>
+      </label>
+      <input
+        id="vs-term-in"
+        type="text"
+        autocomplete="off"
+        autocapitalize="off"
+        autocorrect="off"
+        spellcheck="false"
+        enterkeyhint="go"
+        autofocus
+      />
+    </form>
+  </div>
+</Panel>
+
+<Panel id="telescope" title="Telescope" float class="vs-scope">
+  <div class="vs-win-body">
+    <iframe data-src="/figures/telescope.html" title="Telescope (interactive figure)"></iframe>
+  </div>
+  <Fragment slot="status">
+    <span>
+      Drag to turn it. Made with <a href="https://april-zhu.com/colorfigures">Colorfigures</a> by April Zhu.
+    </span>
+    {telescope && <a href={`/posts/${telescope.id}`}>Read the post</a>}
+  </Fragment>
+</Panel>
+
+{/* "Show the sky": while the windows are away, this is the way back. */}
+<div class="vs-gaze vs-sky" data-gaze-bar hidden>
+  <button type="button" class="vs-btn vs-btn-turn" data-turn="-1" aria-label="Turn left">
+    <svg viewBox="0 0 8 8" aria-hidden="true" focusable="false"><path d="M6 0 1 4l5 4z"></path></svg>
+  </button>
+  <p data-gaze-text role="status">Point at the stars to find the figures.</p>
+  <button type="button" class="vs-btn vs-btn-turn" data-turn="1" aria-label="Turn right">
+    <svg viewBox="0 0 8 8" aria-hidden="true" focusable="false"><path d="M2 0l5 4-5 4z"></path></svg>
+  </button>
+  <button type="button" class="vs-btn" data-gaze-back>Back to the desktop</button>
+</div>
+
+<div class="vs-game" data-game tabindex="-1" role="application" aria-label="Meteor Watch, the game" hidden>
+  <canvas aria-hidden="true"></canvas>
+  <div class="vs-game-hud vs-sky">
+    <p class="vs-game-score">Score <b data-game-score>0</b></p>
+    <p class="vs-game-shields" data-game-shields role="img" aria-label="3 of 3 shields left">✦✦✦</p>
+    <p class="vs-game-target" data-game-target></p>
+    <button type="button" class="vs-btn" data-game-pause>Pause</button>
+  </div>
+  <p class="vs-game-banner vs-sky" data-game-banner role="status"></p>
+  <div class="vs-game-paused vs-sky" data-game-paused role="group" aria-label="The game is paused" hidden>
+    <p>Paused</p>
+    <button type="button" class="vs-btn vs-btn-main" data-game-resume>Go on</button>
+    <button type="button" class="vs-btn" data-game-quit>End the game</button>
+  </div>
+  <div class="vs-game-pad">
+    <div>
+      <button type="button" data-game-key="left" aria-label="Turn left">
+        <svg viewBox="0 0 8 8" aria-hidden="true" focusable="false"><path d="M6 0 1 4l5 4z"></path></svg>
+      </button>
+      <button type="button" data-game-key="right" aria-label="Turn right">
+        <svg viewBox="0 0 8 8" aria-hidden="true" focusable="false"><path d="M2 0l5 4-5 4z"></path></svg>
+      </button>
+    </div>
+    <div>
+      <button type="button" data-game-key="thrust" aria-label="Push forward">
+        <svg viewBox="0 0 8 8" aria-hidden="true" focusable="false"><path d="M0 6l4-5 4 5z"></path></svg>
+      </button>
+      <button type="button" data-game-key="fire" aria-label="Fire">
+        <svg viewBox="0 0 8 8" aria-hidden="true" focusable="false"><path d="M4 0l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"></path></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="vs-saver" data-saver aria-hidden="true" hidden>
+  <canvas></canvas>
+  <p>Asleep. Move, tap or press a key to wake.</p>
+</div>
+
+<script type="application/json" id="vs-files" set:html={files} />

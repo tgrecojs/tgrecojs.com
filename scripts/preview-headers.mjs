@@ -6,7 +6,7 @@
 //
 // Then use the page and watch the browser console: a blocked script, style or request shows
 // up there as a "violates the following Content Security Policy directive" error.
-// Redirects and the /api function are not served. /_vercel/* (analytics) answers 404 here.
+// Redirects and the /api functions are not served. /_vercel/* (analytics) answers 404 here.
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname } from 'node:path';
@@ -47,7 +47,10 @@ createServer(async (request, response) => {
     const body = await readFile(file);
     response.writeHead(200, { 'Content-Type': TYPES[extname(path)] ?? 'application/octet-stream' }).end(body);
   } catch {
-    response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');
+    // As Vercel does for a path the build does not have: the not-found page, with a 404.
+    const lost = await readFile(new URL('./404.html', root)).catch(() => 'Not found');
+    const type = typeof lost === 'string' ? 'text/plain; charset=utf-8' : TYPES['.html'];
+    response.writeHead(404, { 'Content-Type': type }).end(lost);
   }
 }).listen(port, '127.0.0.1', () => {
   console.log(`dist/ with the headers from vercel.json: http://localhost:${port}`);
