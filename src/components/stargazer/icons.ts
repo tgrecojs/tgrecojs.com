@@ -19,6 +19,10 @@ export const icons = {
   speech: svg(`<path fill="#93d3b0" d="M4 6h24v15H16l-6 6v-6H4z"/><path stroke="${INK}" d="M9 11h14M9 16h9"/>`),
   letter: svg(`<path fill="${LIGHT}" d="M3 7h26v18H3z"/><path stroke="${INK}" d="M5 9l11 9 11-9"/>`),
   terminal: svg(`<path fill="${INK}" d="M3 6h26v20H3z"/><path stroke="#93d3b0" d="M8 12l4 4-4 4M16 20h7"/>`),
+  /** A beige keyboard: two rows of keys and a space bar. */
+  keyboard: svg(
+    `<path fill="#e9e1cf" d="M2 9h28v16H2z"/><path stroke="${INK}" d="M6 13h2M12 13h2M18 13h2M24 13h2M6 17h2M12 17h2M18 17h2M24 17h2M10 21h12"/>`,
+  ),
   /** A meteor: a rock on its way in, trailing sparks. */
   meteor: svg(
     `<path fill="#e9e1cf" d="M13 13l8-3 7 5 1 8-6 6-9-1-4-7z"/><path stroke="${INK}" d="M18 16h3M16 22h2"/><path stroke="#f4b829" d="M3 4l6 6M11 3l3 4M3 12l4 3"/>`,

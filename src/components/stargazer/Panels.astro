@@ -6,7 +6,6 @@
 import Panel from './Panel.astro';
 import { formatDate, getPosts } from '../../lib/posts';
 import { icons } from './icons';
-import { signatureOf } from './signatures';
 import { site } from '../../site';
 
 const posts = await getPosts();
@@ -19,7 +18,6 @@ const files = JSON.stringify(
     date: formatDate(post.data.pubDate),
     draft: post.data.draft,
     href: `/posts/${post.id}`,
-    sig: signatureOf(post),
   })),
 ).replaceAll('<', '\\u003c');
 ---

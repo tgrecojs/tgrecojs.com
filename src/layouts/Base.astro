@@ -57,10 +57,11 @@ const canonicalURL = canonical ?? pageUrl.href;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const isHome = path === '/';
 
-// The look the desktop's furniture wears: "soft" or "glass" (src/styles/stargazer-looks.css).
-// The choice between the two is still open. In `astro dev` the Style switch at the foot of
-// the page tries the others; the built site ships this one.
-const look = 'soft';
+// The look the desktop's furniture wears (src/styles/stargazer-looks.css): "glass" is
+// Observatory, the one in use for now. Softer ("soft") and Thinner ("thin") are kept to
+// compare again later. In `astro dev` the Style switch at the foot of the page tries the
+// others; the built site ships this one.
+const look = 'glass';
 // Dev only: the look picked with the Style switch (StylePicker.astro), applied before
 // anything is drawn. A string, so the script's braces are not read as template code.
 const pickedLook = `(function () {

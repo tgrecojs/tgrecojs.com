@@ -81,15 +81,11 @@ Tonight's sky, the keyboard list, the terminal, the telescope, the game).
 | `src/styles/stargazer.css`            | How the desktop looks. Every rule is nested under `html.vs`, the class `Base.astro` sets      |
 | `src/styles/global.css`               | Colours, type, and what goes inside a window: prose, code, tables, tags                       |
 
-The desktop has more than one look (`src/styles/stargazer-looks.css`), and the choice
-between two of them, Softer and Observatory, is still open. The built site wears the one
-named by `look` in `Base.astro`. Under `astro dev` a "Style" switch at the foot of the page
-(`StylePicker.astro`) tries the others on any page. Once a look is chosen it gets folded
-into `stargazer.css`, and the switch and `stargazer-looks.css` are deleted.
-
-`src/components/stargazer/signatures.ts` holds a one-line type signature for each post,
-shown in the reader's Info pane and by `:t` in the terminal. A post with no entry shows
-none.
+The desktop has more than one look (`src/styles/stargazer-looks.css`). Observatory is the
+one in use for now; Softer and Thinner are kept to compare again later. The built site
+wears the one named by `look` in `Base.astro`. Under `astro dev` a "Style" switch at the
+foot of the page (`StylePicker.astro`) tries the others on any page. Once a look is settled
+it gets folded into `stargazer.css`, and the switch and `stargazer-looks.css` are deleted.
 
 ## Site config, post footer and social cards
 

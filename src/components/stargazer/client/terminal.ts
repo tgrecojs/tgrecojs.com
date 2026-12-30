@@ -1,6 +1,5 @@
 // The terminal window. A handful of commands over the post list: `ls` lists the
-// posts, `cat` opens one, `:t` prints its type signature, and a few more ask about the sky
-// or start the other toys. Output is a live log, so a screen reader hears each answer.
+// posts, `cat` opens one, and a few more ask about the sky or start the other toys. Output is a live log, so a screen reader hears each answer.
 import { compassWord } from '../astro';
 import { placeWords } from '../place';
 import { moonOn, showerLine } from '../sky';
@@ -13,7 +12,6 @@ interface File {
   date: string;
   draft: boolean;
   href: string;
-  sig?: string;
 }
 
 const win = document.querySelector<HTMLDialogElement>('#vs-terminal');
@@ -56,7 +54,6 @@ if (win && out && form && input) {
   const help: [string, string][] = [
     ['ls', 'list the posts'],
     ['cat <post>', 'open a post, by number or name'],
-    [':t <post>', 'print a post’s type'],
     ['sky', 'tonight’s moon and meteors'],
     ['date [yyyy-mm-dd | now]', 'see the sky on another night'],
     ['place [lat lon | guess | north]', 'see the sky from somewhere else'],
@@ -87,11 +84,6 @@ if (win && out && form && input) {
       if (typeof file === 'string') return say(file, 'err');
       say(`Opening “${file.title}”…`);
       location.assign(file.href);
-    },
-    ':t'(arg) {
-      const file = find(arg);
-      if (typeof file === 'string') return say(file, 'err');
-      say(file.sig ?? `${short(file.id)} has no signature yet.`, file.sig ? undefined : 'dim');
     },
     sky() {
       const now = skyNow();
@@ -184,7 +176,6 @@ if (win && out && form && input) {
     },
   };
   commands.open = commands.cat;
-  commands.type = commands[':t'];
 
   const history: string[] = [];
   let at = 0;
@@ -223,7 +214,7 @@ if (win && out && form && input) {
     // through the page as usual.
     if (event.key !== 'Tab' || event.shiftKey) return;
     const [name, arg] = input.value.trimStart().split(/\s+/);
-    if (!arg || !['cat', 'open', ':t', 'type'].includes(name)) return;
+    if (!arg || !['cat', 'open'].includes(name)) return;
     const fits = files.filter((f) => short(f.id).startsWith(arg) || f.id.startsWith(arg));
     if (fits.length !== 1 || short(fits[0].id) === arg) return;
     event.preventDefault();

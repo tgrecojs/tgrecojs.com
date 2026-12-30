@@ -384,6 +384,9 @@ html.vs {
      on a wide one. */
   .vs-icons { display: flex; flex-wrap: wrap; align-content: start; gap: .5rem; list-style: none; margin: 0; padding: 0; }
   @media (min-width: 64rem) { .vs-icons { flex-direction: column; align-items: center; gap: 1rem; padding-top: .25rem; } }
+  /* The shortcuts are single keys: no icon for them on a touch screen with nothing to press.
+     The Stargazer menu still lists them there. */
+  @media (hover: none) and (pointer: coarse) { .vs-icons li[data-needs="keyboard"] { display: none; } }
   .vs-icon { display: grid; justify-items: center; gap: .4rem; width: 5.5rem; padding: .4rem .25rem; border: 0; border-radius: 0; background: none; color: var(--ink); font: 500 .75rem/1.25 var(--f-mono); letter-spacing: .02em; text-align: center; text-decoration: none; cursor: pointer; touch-action: manipulation; }
   .vs-icon svg { width: 40px; height: 40px; overflow: visible; }
   .vs-icon span { padding: .12rem .4rem; }
@@ -406,11 +409,6 @@ html.vs {
   /* Tags get the pane's full width: the label on one line, the pills under it. */
   .vs-info dt:has(+ dd.tags), .vs-info dd.tags { grid-column: 1 / -1; }
   .vs-info dd.tags { gap: .35rem; margin-top: -.1rem; }
-  /* The post's type signature: the label on one line, the signature in a slip under it. */
-  .vs-info dt:has(+ dd.vs-sig), .vs-info dd.vs-sig { grid-column: 1 / -1; }
-  .vs-info dd.vs-sig { margin-top: -.1rem; padding: .45rem .55rem; border: 1px solid var(--rule); background: var(--paper); overflow-wrap: break-word; }
-  .vs-sig code { padding: 0; border-radius: 0; background: none; font: inherit; color: var(--ink-2); }
-  .vs-sig b { font-weight: 600; color: var(--ink); }
 
   /* Likes as stars: a patch of night sky with one star for each like (client/stars.ts). */
   .vs-stars[hidden] { display: none; }

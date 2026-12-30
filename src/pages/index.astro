@@ -34,12 +34,14 @@ const plate: ComponentProps<typeof Picture> = {
 };
 
 const link = (label: string) => site.links.find((l) => l.label === label);
-// The first three open windows on this desktop (Panels.astro holds them); the rest lead off
+// The first four open windows on this desktop (Panels.astro holds them); the rest lead off
 // the site. The telescope is still a link to its post, for a reader without JavaScript.
+// `needs: 'keyboard'` leaves an icon off a screen that is touched and has no keys to press.
 const desktop = [
   telescope && { label: 'Telescope', href: `/posts/${telescope.id}`, icon: icons.telescope, open: 'telescope' },
   { label: 'Terminal', icon: icons.terminal, open: 'terminal' },
   { label: 'Meteor Watch', icon: icons.meteor, open: 'game' },
+  { label: 'Keyboard shortcuts', icon: icons.keyboard, open: 'keys', needs: 'keyboard' },
   link('GitHub') && { label: 'GitHub', href: link('GitHub')!.href, icon: icons.source, rel: 'me' },
   link('Twitter') && { label: 'Twitter', href: link('Twitter')!.href, icon: icons.speech, rel: 'me' },
   link('Email') && { label: 'Email', href: link('Email')!.href, icon: icons.letter },
@@ -89,7 +91,7 @@ const desktop = [
     <ul class="vs-icons vs-sky" aria-label="On this desktop and elsewhere">
       {
         desktop.map((item) => (
-          <li>
+          <li data-needs={'needs' in item ? item.needs : undefined}>
             {'href' in item ? (
               <a
                 class="vs-icon"
