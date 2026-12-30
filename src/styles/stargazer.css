@@ -426,16 +426,14 @@ html.vs {
   /* Room for two lines from the start: the caption is written when the count arrives. */
   .vs-stars-count { margin: .5rem 0 0; min-height: 2.9em; min-height: 2lh; font: 500 .75rem/1.45 var(--f-mono); letter-spacing: .01em; color: var(--ink-2); text-wrap: pretty; }
   @media (prefers-reduced-motion: reduce) { .vs-stars-plate i[data-new] { animation: none; } }
-  /* The site's like button, worded and drawn as a star here. The heart is hidden, not
-     removed: LikeButton.astro is untouched. */
+  /* The site's like button, drawn as a star here. Its words are its own (LikeButton.astro);
+     the heart it carries is hidden, not removed. */
   .like svg { display: none; }
   .like::before {
     content: ""; flex: none; width: 15px; height: 15px; background: var(--ink-3); transition: background-color 150ms ease-out;
     clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
   }
   .like[aria-pressed="true"]::before { background: var(--mustard); }
-  /* The words come before the tally: "Add a star 7", not "7 Add a star". */
-  .like [data-like-count] { order: 1; }
   @media (prefers-reduced-motion: reduce) { .like::before { transition: none; } }
 
   .vs-toc { display: none; }
