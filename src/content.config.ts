@@ -2,7 +2,7 @@ import { defineCollection } from 'astro:content';
 import { z } from 'astro/zod';
 import { glob } from 'astro/loaders';
 
-// `post.id` is the filename without extension and becomes the URL: /posts/<id>.
+// `post.id` is the path under posts/ without extension and becomes the URL: /posts/<id>.
 //
 // This site is the source of truth for every post. Set `crosspost: hindleymilner` on
 // engineering posts to have hm-blog's `npm run mirror` copy them to
