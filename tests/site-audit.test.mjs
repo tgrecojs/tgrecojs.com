@@ -208,6 +208,39 @@ test('a button in a figure is named by the text it shows', async () => {
   }
 });
 
+test('the star button on a post is named by the text it shows', () => {
+  // The same rule as for a figure's buttons, for the button every post ends with. The names
+  // it takes once the count has arrived are checked in tests/like-label.test.mjs.
+  const plain = (words) => words.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim();
+  const posts = pages.filter(({ path }) => path.startsWith('/posts/'));
+  assert.ok(posts.length > 0, 'must check published posts');
+  for (const { path, html } of posts) {
+    const [, label, inside] = html.match(/<button[^>]*class="like"[^>]*aria-label="([^"]*)"[^>]*>([\s\S]*?)<\/button>/) ?? [];
+    assert.ok(label, `${path} ends with the star button`);
+    const shown = text(inside.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ''));
+    assert.match(shown, /\p{L} \d/u, `${path}: a space separates the words from the count in "${shown}"`);
+    assert.ok(plain(text(label)).includes(plain(shown)), `${path}: the button showing "${shown}" is labelled "${text(label)}"`);
+  }
+});
+
+test('nothing ends the head early, so every stylesheet holds back the first paint', async () => {
+  // A browser ends <head> at the first element that may not sit in one (a custom element
+  // such as <vercel-analytics>, say), and everything after it lands in <body>, the
+  // stylesheets included. An iPhone paints without waiting for a stylesheet in <body>, so
+  // the page flashes unstyled before its styles arrive.
+  const allowed = new Set(['base', 'link', 'meta', 'noscript', 'script', 'style', 'template', 'title']);
+  const all = [...pages, { path: '/404', html: await built('404.html') }];
+  for (const { path, html } of all) {
+    const [, head, body] = html.match(/<head>([\s\S]*?)<\/head>([\s\S]*)$/) ?? [];
+    assert.ok(head, `${path} has a head`);
+    // What a script or a style holds is text, not elements.
+    const tags = [...head.replace(/<(script|style)\b[\s\S]*?<\/\1>/g, '<$1>').matchAll(/<([a-z][a-z0-9-]*)/g)].map((match) => match[1]);
+    assert.deepEqual(tags.filter((tag) => !allowed.has(tag)), [], `${path}: only these may sit in <head>: ${[...allowed].join(', ')}`);
+    assert.match(head, /<link rel="stylesheet"/, `${path} links its stylesheet from the head`);
+    assert.doesNotMatch(body, /<link[^>]+rel="stylesheet"/, `${path} links a stylesheet from the body`);
+  }
+});
+
 test('the mail policy address serves the policy file and sends every other path to the site', () => {
   // mta-sts.tgrecojs.com is on this project only so that mail servers can fetch the policy,
   // and they do not follow a redirect for it. Any other path there would be a second copy
